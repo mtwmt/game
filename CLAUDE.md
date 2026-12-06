@@ -12,28 +12,35 @@
 
 ## 專案架構
 
-這是一個支援伺服器端渲染 (SSR) 的 Angular 20.2.0 應用程式，實作各種瀏覽器遊戲。專案使用：
+這是一個支援伺服器端渲染 (SSR) 的 Angular 22 應用程式，實作各種瀏覽器遊戲。專案使用：
 
 - **前端**: Angular 與獨立元件、基於 signals 的狀態管理
-- **樣式**: TailwindCSS 與自訂 Game Boy 和霓虹美學主題
+- **樣式**: TailwindCSS v4 + 全站共用「木作遊戲櫃」設計系統（規格見 `docs/design-system.md`）
 - **建置**: Angular CLI 搭配 esbuild
 - **測試**: Jasmine + Karma
 
 ### 主要結構
 
-- `src/app/app.ts` - 主應用程式元件，包含導航和主題切換
+- `src/app/app.ts` - 主應用程式元件
 - `src/app/app.routes.ts` - 延遲載入路由設定
-- `src/app/home/` - 首頁元件
+- `src/app/home/` - 首頁元件（遊戲卡片＋`game-thumb/` 縮圖、giscus 留言）
 - `src/app/snake/` - 貪食蛇遊戲實作
-- `src/app/pet-match/` - 寵物配對遊戲
+- `src/app/pet-match/` - 寵物連連看（`pet-icon/` 為自繪寵物圖示）
+- `src/app/minesweeper/` - 踩地雷遊戲
 - `src/app/chinese-chess/` - 中國象棋遊戲 (搭載 XQWLight 專業引擎)
   - `strategies/xqwlight-strategy.ts` - XQWLight 專業引擎
   - `strategies/gemini-ai-strategy.ts` - Gemini AI 策略 (可選)
-  - `chess-values.ts` - XQWLight 原版評分表
-  - `chess-ai.service.ts` - AI 策略管理器
-- `src/app/guideline/` - 指引元件
-- `src/app/shared/` - 共享元件目錄
-  - `components/game-header/` - 遊戲標題元件 (包含遊戲規則彈窗功能)
+  - `utils/chinese-chess-config.ts` - XQWLight 原版評分表、難度設定
+  - `chinese-chess-ai.service.ts` - AI 策略管理器
+- `src/app/shared/` - 共享程式
+  - `components/game-header/` - 遊戲標題列（首頁、規則、GitHub Star）
+  - `components/modal/` - 木框紙底彈窗（Esc 關閉、焦點管理）
+  - `components/icon/` - 共用 SVG 圖示（取代 emoji）
+  - `directives/grid-nav.ts` - 棋盤方向鍵導覽（roving tabindex）
+  - `utils/records.ts` - 最佳紀錄（localStorage `game-records`），`recordOnFinish()` 在一局結束時交出成績
+  - `styles/_bevel.scss` - 斜面、凹槽、焦點框等 mixin
+  - `styles/_board-fit.scss` - 棋盤格子大小（放得進視窗寬、高，不捲動）
+  - `services/seo.service.ts` - SEO 標籤
 - `src/server.ts` - Express SSR 伺服器設定
 
 ### 遊戲實作模式
@@ -41,14 +48,15 @@
 遊戲以獨立的 Angular 元件實作，具備：
 
 - 基於 Signal 的響應式狀態管理
-- 觸控/鍵盤控制與方向驗證
+- 觸控／滑鼠／鍵盤操作；棋盤類遊戲套用 `GridNav`，整個棋盤只佔一個 Tab 停留點
 - 使用 `setInterval` 的遊戲循環，並在 `ngOnDestroy` 中清理
 - 響應式設計與行動裝置專用控制
-- TailwindCSS 主題類別 (復古風格用 lime/green，霓虹風格用 fuchsia/cyan)
-- 統一的遊戲標題元件 (GameHeader) 包含：
-  - GitHub Star 按鈕 (支援暗色主題)
-  - HOME 返回按鈕
-  - 遊戲規則彈窗功能 (可選)
+- 統一版面：`GameHeader` ＋ `.frame` 木框，框內依序為操作列、狀態列、固定高度的 `.message` 訊息列、`.well` 凹槽棋盤
+- 控制項只有一種高度 `--control-h`（36px）：按鈕、分段選擇、計數器、訊息列、標題列都用它，不要另做尺寸變體；遊戲本體（棋盤、貪食蛇方向鍵）除外
+- 遊戲區域不能有捲軸：格子大小用 `shared/styles/_board-fit.scss` 的 `board-fit($rows, $max, $extra-y)`，同時受視窗寬、高限制
+- 共用全域 class（`src/styles.scss`）：`.btn`（`--primary`／`--secondary`）、`.segmented`、`.status`／`.counter`、`.message`（`--danger`／`--success`）
+- 顏色只用 `@theme` token（ink、paper、sand、wood、cinnabar…），不要用 Tailwind 預設色（lime、cyan 等）或 emoji
+- 勝負、提示都顯示在訊息列，不另開結束彈窗；訊息出現時棋盤不能移動
 
 ### 程式碼慣例
 
@@ -93,9 +101,10 @@ protected readonly gameRules: GameRule = {
 
 ### 目前遊戲
 
-- **貪食蛇 (Snake)**: 完整實作，包含暫停/繼續、觸控控制、碰撞偵測、遊戲規則說明
-- **寵物連連看 (Pet Connect)**: 已實作基礎遊戲功能、限時機制、重力補位、遊戲規則說明
-- **中國象棋 (Chinese Chess)**: 完整象棋遊戲，搭載 XQWLight 專業引擎、棋譜浮動按鈕、遊戲規則說明
+- **貪食蛇 (Snake)**: 暫停/繼續、觸控控制、每吃 5 個加速、最高分
+- **寵物連連看 (Pet Connect)**: 5 關、限時、重力補位、重排／提示次數、SVG 連線、最高分
+- **踩地雷 (Minesweeper)**: 多難度（記住上次選擇）、計時、右鍵或 F 鍵插旗、點數字翻開周圍、各盤面最佳時間
+- **中國象棋 (Chinese Chess)**: 雙人或對電腦（簡單／中等／困難、可執黑），悔棋、SVG 棋盤、上一步標示、中式記譜（黑方阿拉伯數字）棋譜彈窗
   - XQWLight 原版 Alpha-Beta 搜尋引擎
   - 3-7 層可調搜尋深度，8 秒思考時間限制
   - 專業移動驗證和 AI 策略系統
