@@ -1,0 +1,184 @@
+@use '../shared/styles/bevel' as *;
+@use '../shared/styles/board-fit' as *;
+
+// 桌機獨立的時間條高度
+$timebar-height: 8px;
+
+:host {
+  display: block;
+}
+
+// 牌的大小：最大 44px，同時受視窗寬、高限制
+// 上方三列：操作列、狀態列、訊息列；桌機多一條時間條
+.layout {
+  @include board-fit(3, 44px);
+
+  @media (min-width: 640px) {
+    @include board-fit(3, 44px, calc(#{$timebar-height} + var(--frame-gap)));
+  }
+}
+
+// ── 操作列：手機三等分，桌機靠左 ──
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+
+  @media (min-width: 640px) {
+    display: flex;
+  }
+}
+
+// ── 狀態列：三組計數器在很窄的手機上縮小，才放得進一列 ──
+.status {
+  @media (max-width: 399px) {
+    gap: 4px;
+
+    .counter-group {
+      gap: 4px;
+    }
+
+    .counter {
+      padding-inline: 6px;
+    }
+  }
+}
+
+// ── 時間 ──
+// 桌機：獨立一條 8px 凹槽；手機：藏起來，改畫在時間計數器下緣
+.timebar {
+  @include well(2px);
+  display: none;
+  height: $timebar-height;
+  background: var(--color-led-bg);
+
+  span {
+    display: block;
+    width: calc(var(--progress) * 100%);
+    height: 100%;
+    background: var(--color-honey);
+    transition: width 1s linear;
+  }
+
+  @media (min-width: 640px) {
+    display: block;
+  }
+}
+
+.timebar--low span {
+  background: var(--color-cinnabar);
+}
+
+.time-counter {
+  position: relative;
+
+  @media (max-width: 639px) {
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: calc(var(--progress) * 100%);
+      height: 3px;
+      background: currentColor;
+      transition: width 1s linear;
+    }
+  }
+}
+
+.time-counter--low {
+  color: var(--color-cinnabar-soft);
+}
+
+// ── 棋盤 ──
+.board-well {
+  align-self: center;
+  max-width: 100%;
+  background: var(--color-grid);
+}
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-auto-rows: var(--cell);
+  user-select: none;
+}
+
+// 牌與牌之間留 2px 縫，露出 grid 底色
+.tile {
+  @include sand-raised(2px);
+  display: grid;
+  place-items: center;
+  margin: 1px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  @include focus-ring(var(--color-ink), -4px);
+
+  app-pet-icon {
+    width: 70%;
+    height: 70%;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--color-sand-hover);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.tile--empty {
+  background: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+// 選中：凹下，表面換成紙色，加墨色內框
+.tile--selected,
+.tile--selected:hover:not(:disabled) {
+  @include sand-sunken(2px);
+  background: var(--color-paper);
+  outline: 2px solid var(--color-ink);
+  outline-offset: -5px;
+}
+
+// 提示：朱砂虛線內框，閃兩次
+.tile--hint {
+  outline: 2px dashed var(--color-cinnabar);
+  outline-offset: -5px;
+  animation: hint-blink 0.5s steps(1) 4;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes hint-blink {
+  50% {
+    outline-color: transparent;
+  }
+}
+
+// 配對成功的連線：座標以格為單位，線寬固定 3px
+.path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+
+  polyline {
+    fill: none;
+    stroke: var(--color-cinnabar);
+    stroke-width: 3px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+}

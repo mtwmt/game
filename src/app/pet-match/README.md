@@ -8,6 +8,10 @@ src/app/pet-match/
 ├── pet-match.service.ts                # 核心遊戲服務（狀態管理）
 ├── pet-match.ts                        # UI 元件
 ├── pet-match.html                      # 範本檔案
+├── pet-match.scss                      # 棋盤與牌的樣式（共用元件樣式在 src/styles.scss）
+├── pet-icon/
+│   ├── pet-icon-data.ts                # 12 種寵物的 SVG 圖形資料、名稱
+│   └── pet-icon.ts                     # <app-pet-icon> 寵物圖示元件
 └── utils/
     ├── pet-match-config.ts             # 配置與常數（含動態棋盤計算）
     ├── pet-match-validation.ts         # 驗證邏輯
@@ -132,9 +136,11 @@ calculateOptimalMobileBoard(screenWidth, screenHeight);
 - ✅ **確保總格子數為雙數**（配對遊戲需求）
 - ✅ 自動調整寵物類型數量
 - ✅ 針對連連看優化參數：
-  - `cellSize: 48px`（比踩地雷更大）
-  - `paddingVertical: 280px`（考慮統計區域）
+  - `cellSize: 42px`（牌 42px，已含 2px 縫，與 `pet-match.scss` 的 `--cell` 一致）
+  - `paddingHorizontal: 38px`、`borderTotal: 6px`、`gapTotal: 0`
+  - `paddingVertical: 234px`（標題列、操作列、狀態列、訊息列與木框）
   - `maxBoardWidth: 10`（手機版限制）
+  - 例：390×664（iPhone 13）算出 8×10，320×568（iPhone SE）算出 6×7
 
 **雙數保證邏輯**：
 
@@ -299,31 +305,21 @@ class PetMatchService {
 - 處理使用者互動事件
 - 管理動畫和視覺效果
 
-#### 關鍵方法
+#### 關鍵設計
+
+- **只在瀏覽器產生盤面**：盤面是亂數且依螢幕大小決定。預先渲染（SSR／prerender）時不產生盤面，避免伺服器的桌機盤面在 hydration 後殘留在手機畫面上。
+- **UI 狀態都是 signal**：選中的牌（`selectedIds`）、配對連線（`path`）、回饋文字（`feedback`）。棋盤畫面由 `cells()` 從 `gameState` 與選取狀態衍生。
+- **訊息列取代彈窗**：`message()` 依遊戲狀態決定文字、顏色與按鈕（時間到／沒有可消的組合／過關／全部破關），固定高度，棋盤不會移動。
 
 ```typescript
 class PetMatch {
-  // 生命週期
-  ngOnInit() {
-    // 設置設備類型
-    const isMobile = window.innerWidth <= 768;
-    this.petMatchService.setDeviceType(isMobile, width, height);
-    this.petMatchService.initializeGame();
-  }
-
-  // 使用者互動
-  onTileClick(tile);
+  ngOnInit();                 // 設定 SEO；瀏覽器中才 setDeviceType() + initializeGame()
+  onTileClick(tile);          // 選取、取消選取、選滿兩張就配對
   shuffleTiles();
   useHint();
-
-  // 遊戲控制
   nextLevel();
   resetGame();
-
-  // UI 工具
-  getTileClass(tile): string;
-  getPathStyle(segment): any;
-  isHintTile(tile): boolean;
+  onMessageAction(action);    // 訊息列右側按鈕：下一關或再玩一次
 }
 ```
 
@@ -413,8 +409,8 @@ class PetMatch {
 
 - **次數**：整個遊戲共 5 次
 - **作用**：顯示一組可配對的方塊
-- **顯示**：綠色高亮 + 脈衝動畫
-- **持續**：3 秒自動隱藏
+- **顯示**：兩張牌加朱砂色虛線內框，閃兩次（尊重「減少動態效果」設定）
+- **持續**：點到其中一張或使用其他操作時隱藏
 
 ## 計分系統
 
@@ -424,52 +420,49 @@ class PetMatch {
 
 ### 統計項目
 
-- 總分數
-- 移動次數
-- 遊戲時間
-- 道具使用次數
+- 關卡、分數、剩餘時間（狀態列三個計數器）
+- 過關時在訊息列顯示用時
 
 ## UI/UX 設計
 
-### 響應式設計
+全站共用「木作遊戲櫃」設計系統，規格見 `docs/design-system.md` 3.3 節。
 
-- **手機優先**：基於 `max-w-sm` 的緊湊設計
-- **觸控友善**：方塊尺寸 48×48px
-- **動態棋盤**：自動適應螢幕尺寸
-
-### 視覺元素
-
-#### 棋盤外框
-
-- 背景：`bg-lime-900/40` 深綠半透明
-- 邊框：`border-lime-800`
-- 間距：`gap-[1px]`
-- 內邊距：`p-2`
-
-#### 方塊樣式
-
-- 基礎：圓角 + 漸層背景 + 2px 邊框
-- 選中：黃色高亮 + 亮度提升
-- 提示：綠色 + 脈衝動畫 + 外圈光暈
-- 空格：深灰半透明
-
-#### 連線動畫
-
-- 顏色：黃橙漸層 (`#fbbf24` → `#f59e0b`)
-- 粗細：2px
-- 效果：光暈陰影
-- 精確度：通過方塊中心（含 padding 和 gap 偏移）
-
-### 統計區塊
+### 版面
 
 ```
-┌────────────────────────────┐
-│ 關卡(cyan) 分數(lime)      │
-│ 移動(yellow) 剩餘(orange)  │
-│ 已選(purple) 固定寬度      │
-│ ═══ 時間線條 ═══           │
-└────────────────────────────┘
+┌ 木框 ───────────────────────────────┐
+│ [新遊戲] [重排 5] [提示 5]           │  操作列：按鈕顯示剩餘次數，用完停用
+│ 關卡 [1]     分數 [0340]  時間 [04:21]│  狀態列：琥珀色計數器，時間為倒數
+│ ═══════════════════════░░░░░░        │  時間條（桌機）；手機改在時間計數器下緣
+│ 消掉一對 +10                 [下一關] │  訊息列：固定高度
+│ ╔ 凹槽 ════════════════════════════╗ │
+│ ║ 砂色凸起的牌，牌間 2px 縫         ║ │
+│ ╚══════════════════════════════════╝ │
+└──────────────────────────────────────┘
 ```
+
+- **牌的大小**：桌機 44px、手機（≤768px）42px，由 `.layout` 上的 `--cell` 控制
+- **剩 30 秒以下**：時間條與時間計數器改成朱砂色
+
+### 牌的狀態
+
+| 狀態 | 樣式 |
+| ---- | ---- |
+| 一般 | 砂色凸起，自繪寵物 SVG 佔牌面 70% |
+| 選中 | 凹下、紙色表面、2px 墨色內框 |
+| 提示 | 2px 朱砂虛線內框，閃兩次 |
+| 消除 | 空格，露出凹槽底色 |
+
+### 連線
+
+- 以 SVG 折線疊在棋盤上，座標以「格」為單位（格子中心 = 座標 + 0.5）
+- 繞到棋盤外的路段畫在棋盤邊緣外 0.2 格，貼著凹槽邊框
+- 3px 朱砂色、圓角接頭，顯示 `PATH_ANIMATION_TIME` 毫秒
+
+### 鍵盤
+
+- 棋盤套用共用的 `GridNav` directive：整個棋盤只佔一個 Tab 停留點，方向鍵移動、Home／End 跳到列頭尾，自動跳過已消掉的空格
+- Enter／空白鍵選牌
 
 ## 效能優化
 
@@ -482,6 +475,8 @@ class PetMatch {
 ### 記憶體管理
 
 - `ngOnDestroy` 清除所有計時器
+- 整場結束（時間到、沒得消、全破）時以 `recordOnFinish()` 交出總分，訊息列顯示「新紀錄！」或「最高 N」
+- 切到別的分頁時（`visibilitychange`）暫停倒數，回來後把離開的時間補回關卡開始時間再繼續（`pauseTimers()`／`resumeTimers()`）
 - 適當的事件監聽器管理
 - 避免記憶體洩漏
 
@@ -494,7 +489,7 @@ class PetMatch {
 ### SSR 支援
 
 - 使用 `isPlatformBrowser` 檢查
-- 計時器僅在瀏覽器環境啟動
+- 盤面與計時器僅在瀏覽器環境產生、啟動
 - 正確處理 window 物件
 
 ## 測試建議

@@ -51,6 +51,8 @@ export class PetMatchService {
   private gameTimer: number | null = null;
   private countdownTimer: number | null = null;
   private levelStartTime: number = 0;
+  /** 計時暫停的時間點（分頁隱藏時）；沒有暫停時為 null */
+  private pausedAt: number | null = null;
   private isMobile: boolean = false;
   private screenWidth: number = 0;
   private screenHeight: number = 0;
@@ -367,7 +369,30 @@ export class PetMatchService {
     if (!this.isBrowser) return;
 
     this.levelStartTime = Date.now();
+    this.pausedAt = null;
+    this.startTimerIntervals();
+  }
 
+  /**
+   * 暫停計時（切到別的分頁時），關卡沒在計時就不動作
+   */
+  pauseTimers(): void {
+    if (this.gameTimer === null && this.countdownTimer === null) return;
+    this.stopAllTimers();
+    this.pausedAt = Date.now();
+  }
+
+  /**
+   * 繼續計時：把暫停的時間補回開始時間，離開期間不算進關卡時間
+   */
+  resumeTimers(): void {
+    if (this.pausedAt === null) return;
+    this.levelStartTime += Date.now() - this.pausedAt;
+    this.pausedAt = null;
+    this.startTimerIntervals();
+  }
+
+  private startTimerIntervals(): void {
     // 經過時間計時器
     this.gameTimer = window.setInterval(() => {
       const currentState = this.gameState();
@@ -434,5 +459,6 @@ export class PetMatchService {
    */
   cleanup(): void {
     this.stopAllTimers();
+    this.pausedAt = null;
   }
 }
