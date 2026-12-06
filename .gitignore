@@ -44,3 +44,6 @@ Thumbs.db
 # Capacitor - Native platforms (auto-generated)
 /android/
 /ios/
+
+# UI 評估用的截圖、模擬圖（只留在本機）
+/docs/ui-review/

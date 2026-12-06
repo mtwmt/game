@@ -5,7 +5,7 @@
 This is a web application built with **Angular (v20.2)** that serves as a collection of classic games. The project is well-structured, following modern Angular practices, including standalone components and lazy loading for efficient performance.
 
 ### Key Technologies:
-- **Framework**: Angular 20.2
+- **Framework**: Angular 22
 - **Language**: TypeScript
 - **Styling**: SCSS and Tailwind CSS
 - **Architecture**: Standalone Components, Server-Side Rendering (SSR) enabled.
