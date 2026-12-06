@@ -21,7 +21,7 @@ export const initialGameState: GameState = {
   gameStatus: GameStatus.WAITING,
   gameTime: 0,
   isFirstClick: true,
-  difficulty: Difficulty.EXPERT,
+  difficulty: Difficulty.BEGINNER,
 };
 
 @Injectable({
@@ -48,7 +48,7 @@ export class MinesweeperService {
   /**
    * 初始化新遊戲
    */
-  initializeGame(difficulty: Difficulty = Difficulty.EXPERT): void {
+  initializeGame(difficulty: Difficulty = Difficulty.BEGINNER): void {
     this.stopTimer();
     const difficultyConfigs = getDifficultyConfigs(this.isMobile, this.screenWidth, this.screenHeight);
     const config = difficultyConfigs[difficulty];
@@ -179,6 +179,29 @@ export class MinesweeperService {
       cellsRevealed,
       gameStatus: currentState.gameStatus,
     };
+  }
+
+  /**
+   * 點已翻開的數字：周圍插的旗子數等於數字時，一次翻開其餘未插旗的鄰格。
+   * 旗子插錯的話會踩到地雷，和一般踩地雷規則相同
+   */
+  chordCell(position: Position): void {
+    const state = this.gameState();
+    if (state.isFirstClick || !MinesweeperValidation.canMakeMove(state)) return;
+
+    const cell = state.board[position.y]?.[position.x];
+    if (!cell?.isRevealed || cell.neighborMineCount === 0) return;
+
+    const neighbors = MinesweeperValidation.getNeighborPositions(position, state.width, state.height);
+    const flagged = neighbors.filter((p) => state.board[p.y][p.x].isFlagged).length;
+    if (flagged !== cell.neighborMineCount) return;
+
+    for (const neighbor of neighbors) {
+      const target = this.gameState().board[neighbor.y][neighbor.x];
+      if (target.isRevealed || target.isFlagged) continue;
+      this.revealCell(neighbor);
+      if (this.gameState().gameStatus !== GameStatus.PLAYING) break;
+    }
   }
 
   /**
