@@ -1,18 +1,25 @@
-import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject } from '@angular/core';
 import { GameHeader } from '../shared/components/game-header/game-header';
-import { Modal } from '../shared/components/modal/modal.component';
+import { Icon, IconName } from '../shared/components/icon/icon';
 import { SnakeService } from './snake.service';
-import { Direction, GameStatus } from './snake.interface';
+import { Direction, GameStatus, Position } from './snake.interface';
 import { GAME_CONFIG, GAME_RULES, KEY_TO_DIRECTION } from './utils/snake-config';
 import { SnakeValidation } from './utils/snake-validation';
 import { SnakeLogic } from './utils/snake-logic';
 import { SeoService } from '../shared/services/seo.service';
+import { recordOnFinish } from '../shared/utils/records';
+
+/** 分數與長度計數器的顯示位數 */
+const SCORE_DIGITS = 4;
+const LENGTH_DIGITS = 3;
+
+type CellState = 'empty' | 'body' | 'head' | 'crash' | 'food';
 
 @Component({
   selector: 'app-snake',
-  imports: [CommonModule, GameHeader, Modal],
+  imports: [GameHeader, Icon],
   templateUrl: './snake.html',
+  styleUrl: './snake.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Snake implements OnInit, OnDestroy {
@@ -25,6 +32,15 @@ export class Snake implements OnInit, OnDestroy {
   // 遊戲配置
   protected readonly boardSize = GAME_CONFIG.boardSize;
   protected readonly gameRules = GAME_RULES;
+  protected readonly GameStatus = GameStatus;
+
+  /** 觸控方向鍵 */
+  protected readonly padKeys: readonly { direction: Direction; icon: IconName; label: string }[] = [
+    { direction: 'UP', icon: 'arrow-up', label: '向上' },
+    { direction: 'LEFT', icon: 'arrow-left', label: '向左' },
+    { direction: 'DOWN', icon: 'arrow-down', label: '向下' },
+    { direction: 'RIGHT', icon: 'arrow-right', label: '向右' },
+  ];
 
   // 計算屬性
   protected readonly snake = computed(() => this.gameState().snake);
@@ -43,6 +59,43 @@ export class Snake implements OnInit, OnDestroy {
   protected readonly isPaused = computed(() =>
     SnakeValidation.isPaused(this.gameState().gameStatus)
   );
+
+  // 計數器固定位數
+  protected readonly scoreText = computed(() => String(this.score()).padStart(SCORE_DIGITS, '0'));
+  protected readonly lengthText = computed(() =>
+    String(this.snake().length).padStart(LENGTH_DIGITS, '0')
+  );
+
+  // 每一格的狀態（依列優先排列）
+  protected readonly cells = computed<CellState[]>(() => {
+    const cells = Array<CellState>(this.boardSize * this.boardSize).fill('empty');
+    const index = (p: Position) => p.y * this.boardSize + p.x;
+    cells[index(this.food())] = 'food';
+    this.snake().forEach((segment, i) => {
+      if (i === 0) return;
+      cells[index(segment)] = 'body';
+    });
+    const head = this.snake()[0];
+    if (head) cells[index(head)] = this.gameOver() ? 'crash' : 'head';
+    return cells;
+  });
+
+  // 狀態列中間按鈕：開始／暫停／繼續／再玩一次
+  protected readonly mainAction = computed<{ icon: IconName; label: string }>(() => {
+    switch (this.gameStatus()) {
+      case GameStatus.PLAYING:
+        return { icon: 'pause', label: '暫停' };
+      case GameStatus.PAUSED:
+        return { icon: 'play', label: '繼續' };
+      case GameStatus.GAME_OVER:
+        return { icon: 'restart', label: '再玩一次' };
+      default:
+        return { icon: 'play', label: '開始' };
+    }
+  });
+
+  // 最高分：撞到時交出分數
+  protected readonly record = recordOnFinish(() => this.gameOver(), () => 'snake', () => this.score(), 'higher');
 
   // 觸控控制
   private touchStartX = 0;
@@ -122,46 +175,25 @@ export class Snake implements OnInit, OnDestroy {
   /**
    * 切換暫停
    */
+  /**
+   * 切到別的分頁時自動暫停；回來時維持暫停，由玩家按繼續
+   */
+  @HostListener('document:visibilitychange')
+  protected onVisibilityChange(): void {
+    if (document.hidden && this.gameStatus() === GameStatus.PLAYING) {
+      this.togglePause();
+    }
+  }
+
   protected togglePause(): void {
     this.snakeService.togglePause();
   }
 
   /**
-   * 獲取格子的 CSS 類別
+   * 狀態列中間按鈕：行為與空白鍵相同
    */
-  protected getCellClass(x: number, y: number): string {
-    const isSnakeHead =
-      this.snake().length > 0 && this.snake()[0].x === x && this.snake()[0].y === y;
-    const isSnakeBody = this.snake().some((segment) => segment.x === x && segment.y === y);
-    const isFood = this.food().x === x && this.food().y === y;
-
-    if (isSnakeHead) return 'bg-lime-400 border border-lime-600';
-    if (isSnakeBody) return 'bg-lime-600 border border-lime-500';
-    if (isFood) return 'bg-fuchsia-500 shadow-[0_0_6px_#c026d3,0_0_12px_#c026d3] animate-pulse';
-    return 'bg-lime-900';
-  }
-
-  /**
-   * 獲取棋盤陣列
-   */
-  protected getBoard(): number[] {
-    return Array(this.boardSize * this.boardSize)
-      .fill(0)
-      .map((_, i) => i);
-  }
-
-  /**
-   * 獲取行索引
-   */
-  protected getRow(index: number): number {
-    return Math.floor(index / this.boardSize);
-  }
-
-  /**
-   * 獲取列索引
-   */
-  protected getCol(index: number): number {
-    return index % this.boardSize;
+  protected onMainAction(): void {
+    this.handleSpaceKey(this.gameStatus());
   }
 
   /**

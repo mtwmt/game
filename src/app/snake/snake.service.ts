@@ -1,7 +1,7 @@
 import { Injectable, signal, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { GameState, GameStatus, Direction } from './snake.interface';
-import { GAME_CONFIG, INITIAL_POSITIONS, INITIAL_DIRECTION } from './utils/snake-config';
+import { GAME_CONFIG, INITIAL_POSITIONS, INITIAL_DIRECTION, getGameSpeed } from './utils/snake-config';
 import { SnakeValidation } from './utils/snake-validation';
 import { SnakeLogic } from './utils/snake-logic';
 
@@ -182,6 +182,11 @@ export class SnakeService {
       ...state,
       ...updates,
     }));
+
+    // 速度變了就用新的間隔重設計時器
+    if (updates.score !== undefined && getGameSpeed(updates.score) !== getGameSpeed(currentState.score)) {
+      this.startTimer();
+    }
   }
 
   /**
@@ -195,7 +200,7 @@ export class SnakeService {
     this.stopTimer();
     this.gameTimer = window.setInterval(() => {
       this.moveSnake();
-    }, GAME_CONFIG.gameSpeed);
+    }, getGameSpeed(this.gameState().score));
   }
 
   /**
