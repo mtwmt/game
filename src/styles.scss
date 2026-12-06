@@ -1,9 +1,354 @@
-/* You can add global styles to this file, and also import other style files */
 @use 'tailwindcss';
+@use './app/shared/styles/bevel' as *;
 
-html,
-body {
-  width: 100%;
-  height: 100%;
-  touch-action: none;
+// 全站設計 token（docs/design-system.md 2.1、2.3）
+// static：沒被 class 用到的變數也輸出到 :root，元件 SCSS 才能用 var(--color-*)
+@theme static {
+  // 結構色
+  --color-desk: #241e19;
+  --color-wood: #3a2e26;
+  --color-wood-hi: #5d4a3b;
+  --color-wood-lo: #211a15;
+  --color-wood-hover: #46382e;
+  --color-sand: #d6c5a3;
+  --color-sand-hi: #f3ead8;
+  --color-sand-lo: #8f7b5a;
+  --color-sand-hover: #e2d3b4;
+  --color-paper: #ede4d1;
+  --color-grid: #c3b393;
+  --color-led-bg: #1b1f1c;
+  --color-led-dot: #262b27;
+  --color-disabled: #b8a98a;
+  --color-disabled-ink: #6f6452;
+
+  // 文字色
+  --color-ink: #2b231d;
+  --color-chalk: #e9dfcc;
+  --color-chalk-muted: #b9ab93;
+  --color-chalk-faint: #9a8b72;
+
+  // 強調色與語意色
+  --color-honey: #f2b33d;
+  --color-honey-hi: #ffd98a;
+  --color-honey-lo: #a8741a;
+  --color-honey-hover: #f6c35e;
+  --color-cinnabar: #c23b22;
+  --color-cinnabar-hi: #e0705a;
+  --color-cinnabar-lo: #7e2414;
+  --color-cinnabar-soft: #ef8a6f;
+  --color-on-cinnabar: #fff6ea;
+  --color-flag: #d6452b;
+  --color-piece-red: #b3261e;
+  --color-moss: #2f7d4a;
+  --color-moss-soft: #9ccf9f;
+
+  // 字型
+  --font-sans:
+    system-ui, -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', 'Heiti TC',
+    sans-serif;
+  --font-kai:
+    'Kaiti TC', 'BiauKai', 'DFKai-SB', 'STKaiti', 'KaiTi', 'Noto Serif TC', serif;
+}
+
+// 版面尺寸 token：控制項高度與間距只在這裡定義（docs/design-system.md 2.6）
+// 遊戲本體（棋盤、格子、棋子、貪食蛇方向鍵）以外的介面一律套用
+:root {
+  --control-h: 36px; // 按鈕、分段選擇、計數器、訊息列、標題列共用的高度
+  --page-pad-x: 8px;
+  --page-pad-top: 8px;
+  --stack-gap: 8px; // 標題列與木框的間距
+  --frame-pad: 8px;
+  --frame-gap: 8px; // 木框內各列的間距
+  --frame-border: 3px;
+  --well-border: 3px;
+  --page-bottom-room: 8px; // 木框底下留一點空，不貼齊視窗底
+  // 可用寬度：100vw 會把直向捲軸的寬度算進去，App 啟動後改成不含捲軸的實際寬度（app.ts）
+  --viewport-w: 100vw;
+
+  @media (min-width: 640px) {
+    --page-pad-x: 24px;
+    --page-pad-top: 16px;
+    --stack-gap: 12px;
+    --frame-pad: 12px;
+  }
+
+  // 棋盤以外固定佔用的寬度、高度（不含木框內的操作列），供 board-fit 計算格子大小
+  --fit-x: calc(2 * (var(--page-pad-x) + var(--frame-border) + var(--frame-pad) + var(--well-border)));
+  --fit-y: calc(
+    var(--page-pad-top) + var(--control-h) + var(--stack-gap) +
+      2 * (var(--frame-border) + var(--frame-pad) + var(--well-border)) + var(--page-bottom-room)
+  );
+}
+
+@layer base {
+  html,
+  body {
+    width: 100%;
+    min-height: 100%;
+  }
+
+  // 捲軸位置固定保留：頁面長短變化時可用寬度不變，棋盤大小不會跟著跳動
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  // 背景放在 body：SSR 首屏不閃白
+  body {
+    background: var(--color-desk);
+    color: var(--color-chalk);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------- 共用元件（2.6） ----------
+
+@layer components {
+  // 遊戲面板：凸起木框
+  .frame {
+    @include frame;
+    display: flex;
+    flex-direction: column;
+    gap: var(--frame-gap);
+    padding: var(--frame-pad);
+  }
+
+  // 凹槽：寬度貼齊內容；棋盤大小由 board-fit 保證放得進視窗，凹槽本身不捲動
+  .well {
+    @include well;
+    align-self: center;
+    max-width: 100%;
+  }
+
+  // ----- 按鈕 -----
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: var(--control-h);
+    height: var(--control-h);
+    padding-inline: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    @include focus-ring;
+
+    &:active:not(:disabled) > * {
+      translate: 1px 1px;
+    }
+
+    &:disabled {
+      background: var(--color-disabled);
+      color: var(--color-disabled-ink);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+  }
+
+  .btn--icon {
+    width: var(--control-h);
+    padding-inline: 0;
+    font-size: 20px;
+  }
+
+  .btn--primary {
+    @include raised(var(--color-honey), var(--color-honey-hi), var(--color-honey-lo));
+    color: var(--color-ink);
+    font-weight: 700;
+    @include focus-ring(var(--color-ink));
+
+    &:hover:not(:disabled) {
+      background: var(--color-honey-hover);
+    }
+
+    &:active:not(:disabled) {
+      @include sunken(var(--color-honey-hi), var(--color-honey-lo));
+    }
+  }
+
+  .btn--secondary {
+    @include sand-raised;
+    color: var(--color-ink);
+
+    &:hover:not(:disabled) {
+      background: var(--color-sand-hover);
+    }
+
+    &:active:not(:disabled) {
+      @include sand-sunken;
+    }
+  }
+
+  .btn--wood {
+    @include raised(var(--color-wood), var(--color-wood-hi), var(--color-wood-lo));
+    color: var(--color-chalk);
+
+    &:hover:not(:disabled) {
+      background: var(--color-wood-hover);
+    }
+
+    &:active:not(:disabled) {
+      @include sunken(var(--color-wood-hi), var(--color-wood-lo));
+    }
+  }
+
+  .btn--danger {
+    @include raised(var(--color-cinnabar), var(--color-cinnabar-hi), var(--color-cinnabar-lo));
+    color: var(--color-on-cinnabar);
+    font-weight: 700;
+
+    &:active:not(:disabled) {
+      @include sunken(var(--color-cinnabar-hi), var(--color-cinnabar-lo));
+    }
+  }
+
+  // 按鈕上的剩餘次數：「重排 3」
+  .btn-count {
+    font-size: 13px;
+    color: var(--color-wood-hi);
+  }
+
+  // ----- 分段選擇：fieldset + sr-only radio -----
+  .segmented {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .segment {
+    @include sand-raised;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--control-h);
+    padding-inline: 4px;
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+
+    &:hover {
+      background: var(--color-sand-hover);
+    }
+
+    &:has(:checked) {
+      @include sand-sunken;
+      background: var(--color-paper);
+      font-weight: 700;
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--color-honey);
+      outline-offset: 2px;
+    }
+  }
+
+  // ----- 狀態列與計數器 -----
+  .status {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+
+    > :first-child {
+      justify-self: start;
+    }
+
+    > :last-child {
+      justify-self: end;
+    }
+  }
+
+  .counter {
+    @include well;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--control-h);
+    padding-inline: 8px;
+    background: var(--color-led-bg);
+    color: var(--color-honey);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+
+    @media (min-width: 640px) {
+      font-size: 20px;
+    }
+  }
+
+  // 計數器外側的文字標籤
+  .counter-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--color-chalk-muted);
+  }
+
+  // ----- 訊息列：固定高度，勝負結果在原位顯示 -----
+  .message {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: var(--control-h);
+    font-size: 14px;
+    color: var(--color-chalk);
+
+    // 窄螢幕放不下時最多兩行（14px × 1.25 × 2 = 35px，仍在固定高度內，棋盤不會移動），只在標點、空格處斷行
+    > :first-child {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      min-width: 0;
+      overflow: hidden;
+      line-height: 1.25;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .message--danger {
+    color: var(--color-cinnabar-soft);
+  }
+
+  .message--success {
+    color: var(--color-moss-soft);
+  }
+
+  .message-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  // 操作提示：佔一列固定高度，窄棋盤放不下一行時以句子為單位換成兩行
+  .hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    column-gap: 0.5em;
+    height: var(--control-h);
+    margin: 0;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: center;
+    color: var(--color-chalk-muted);
+  }
 }

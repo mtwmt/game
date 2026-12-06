@@ -1,0 +1,16 @@
+.site-footer {
+  padding-block: 24px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-chalk-faint);
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover {
+      color: var(--color-chalk);
+    }
+  }
+}

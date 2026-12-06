@@ -1,0 +1,66 @@
+@use '../../styles/bevel' as *;
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgb(20 15 12 / 0.72);
+}
+
+.modal {
+  @include frame;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(28rem, 100vw - 24px);
+  max-height: 85dvh;
+  padding: 8px;
+  outline: none;
+}
+
+.modal--md {
+  width: min(36rem, 100vw - 24px);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 4px;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-chalk);
+  }
+}
+
+.modal-body {
+  @include well;
+  max-height: 70dvh;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop {
+    animation: modal-fade-in 120ms ease-out;
+  }
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+  }
+}

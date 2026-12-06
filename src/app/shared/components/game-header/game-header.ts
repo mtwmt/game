@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { Modal } from '../modal/modal.component';
+import { Icon } from '../icon/icon';
 
 export interface GameRule {
   title: string;
@@ -11,13 +12,16 @@ export interface GameRule {
 @Component({
   selector: 'app-game-header',
   standalone: true,
-  imports: [CommonModule, RouterLink, Modal],
+  imports: [RouterLink, Modal, Icon],
   templateUrl: './game-header.html',
+  styleUrl: './game-header.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameHeader {
   title = input<string>('');
   gameRules = input<GameRule | null>(null);
+  /** 首頁本身不顯示「首頁」按鈕 */
+  showHome = input(true);
 
   // 遊戲規則彈窗控制
   protected isGameRulesModalOpen = signal(false);

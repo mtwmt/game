@@ -1,0 +1,72 @@
+:host {
+  display: block;
+}
+
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--control-h);
+}
+
+.game-header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-chalk);
+    white-space: nowrap;
+
+    @media (min-width: 640px) {
+      font-size: 22px;
+    }
+  }
+}
+
+.game-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+// iframe 內容無法靠右，寬度要接近按鈕實際寬度（Star＋一位數約 76px，留到兩位數）
+.github-star {
+  display: block;
+  width: 82px;
+  height: 20px;
+}
+
+// 很窄的螢幕：首頁鈕只留圖示
+.home-label {
+  @media (max-width: 379px) {
+    display: none;
+  }
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.rules-index {
+  min-width: 1.5em;
+  font-weight: 700;
+  color: var(--color-wood-hi);
+}
