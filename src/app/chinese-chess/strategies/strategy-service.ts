@@ -91,7 +91,7 @@ export class StrategyService {
 
   // 緊急備案：使用 ChessGameService 獲取隨機合法移動
   private getEmergencyMove(gameState: GameState): { from: Position; to: Position } | null {
-    return this.chineseChessService.getRandomLegalMove(gameState, PlayerColor.BLACK);
+    return this.chineseChessService.getRandomLegalMove(gameState, gameState.currentPlayer);
   }
 
   // 策略控制方法

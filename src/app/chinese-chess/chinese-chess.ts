@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, signal, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { GameHeader, GameRule } from '../shared/components/game-header/game-header';
+import { Icon } from '../shared/components/icon/icon';
+import { GridNav } from '../shared/directives/grid-nav';
 import { Modal } from '../shared/components/modal/modal.component';
 import { ChineseChessService, initialState } from './chinese-chess.service';
 import { ChineseChessAiService } from './chinese-chess-ai.service';
 import { SeoService } from '../shared/services/seo.service';
 import {
   ChessPiece,
+  PieceType,
   PlayerColor,
   Position,
   GameState,
@@ -16,22 +17,115 @@ import {
 } from './chinese-chess-piece.interface';
 import { GAME_CONSTANTS } from './utils/chinese-chess-config';
 
+type Opponent = 'pvp' | 'easy' | 'medium' | 'hard';
+type AIDifficulty = Exclude<Opponent, 'pvp'>;
+
+/** 對手分段選擇的選項 */
+const OPPONENTS: readonly { value: Opponent; label: string }[] = [
+  { value: 'pvp', label: '雙人' },
+  { value: 'easy', label: '簡單' },
+  { value: 'medium', label: '中等' },
+  { value: 'hard', label: '困難' },
+];
+
+/** 斜著走的棋子：記譜時「進／退」後面寫落點路數 */
+const DIAGONAL_PIECES: ReadonlySet<PieceType> = new Set([PieceType.HORSE, PieceType.ELEPHANT, PieceType.ADVISOR]);
+
+const CHINESE_NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+/**
+ * 棋盤座標：黑方在上，從黑方看由右往左是 1 到 9；紅方在下，從紅方看由右往左是一到九
+ * 傳統記譜紅方用中文數字、黑方用阿拉伯數字，一眼分得出是哪一方
+ */
+const BLACK_FILES = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const RED_FILES = [...CHINESE_NUMERALS.slice(0, 9)].reverse();
+
+/** 炮位與兵卒位：畫傳統的小 L 角標記 */
+const MARKED_POINTS: readonly (readonly [number, number])[] = [
+  [1, 2], [7, 2], [1, 7], [7, 7],
+  [0, 3], [2, 3], [4, 3], [6, 3], [8, 3],
+  [0, 6], [2, 6], [4, 6], [6, 6], [8, 6],
+];
+
+/** 標記 L 角離交叉點多遠、多長（以格為單位） */
+const MARK_GAP = 0.08;
+const MARK_LEN = 0.18;
+
+/** 格線、九宮斜線與炮兵位標記，一次組成一條 SVG path（座標以格為單位，viewBox 0 0 8 9） */
+function buildBoardLines(): string {
+  let d = '';
+  for (let y = 0; y <= 9; y++) d += `M0 ${y}H8`;
+  for (let x = 0; x <= 8; x++) {
+    // 直線在楚河漢界斷開，最外側兩條不斷
+    d += x === 0 || x === 8 ? `M${x} 0V9` : `M${x} 0V4M${x} 5V9`;
+  }
+  d += 'M3 0L5 2M5 0L3 2M3 7L5 9M5 7L3 9';
+  for (const [x, y] of MARKED_POINTS) {
+    for (const dx of [-1, 1]) {
+      if ((x === 0 && dx < 0) || (x === 8 && dx > 0)) continue;
+      for (const dy of [-1, 1]) {
+        const cx = x + dx * MARK_GAP;
+        const cy = y + dy * MARK_GAP;
+        d += `M${cx + dx * MARK_LEN} ${cy}H${cx}V${cy + dy * MARK_LEN}`;
+      }
+    }
+  }
+  return d;
+}
+
+const BOARD_LINES = buildBoardLines();
+
+/** 悔棋用：一步走之前的棋局快照 */
+interface Snapshot {
+  board: (ChessPiece | null)[][];
+  currentPlayer: PlayerColor;
+  moveHistory: string[];
+  status: GameResult;
+  lastMove: { from: Position; to: Position } | null;
+}
+
+/** 訊息列右側的按鈕：再來一局，或開局時換邊 */
+type MessageAction = 'restart' | 'side' | null;
+
+function oppositeColor(color: PlayerColor): PlayerColor {
+  return color === PlayerColor.RED ? PlayerColor.BLACK : PlayerColor.RED;
+}
+
+/** 深拷貝棋盤：service 走子會直接改棋盤與棋子物件，快照要先複製 */
+function cloneBoard(board: (ChessPiece | null)[][]): (ChessPiece | null)[][] {
+  return board.map((row) => row.map((p) => (p ? { ...p, position: { ...p.position }, isSelected: false } : null)));
+}
+
+/** 棋盤上一個交叉點的畫面資料 */
+interface PointView {
+  x: number;
+  y: number;
+  piece: ChessPiece | null;
+  symbol: string;
+  label: string;
+  selected: boolean;
+  /** 可走到的空位 */
+  target: boolean;
+  /** 可以吃的子 */
+  capture: boolean;
+  /** 上一步的起點或終點 */
+  lastMove: boolean;
+}
+
 @Component({
   selector: 'app-chinese-chess',
-  standalone: true,
-  imports: [CommonModule, FormsModule, GameHeader, Modal],
+  imports: [GameHeader, GridNav, Icon, Modal],
   templateUrl: './chinese-chess.html',
+  styleUrl: './chinese-chess.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChineseChess implements OnInit, OnDestroy {
   private chineseChessService = inject(ChineseChessService);
   private chineseChessAiService = inject(ChineseChessAiService);
   private seoService = inject(SeoService);
-  private apiKeyUpdateListener?: () => void;
   private lastSelectedPiece: ChessPiece | null = null;
 
   protected gameState = signal<GameState>(initialState);
-  protected aiType = signal<'local' | 'service'>('local');
 
   // 遊戲狀態相關
   protected board = computed(() => this.gameState().board); // 9x10 棋盤陣列，存放所有棋子位置
@@ -58,31 +152,132 @@ export class ChineseChess implements OnInit, OnDestroy {
   // AI 相關狀態
   protected isVsAI = computed(() => this.gameState().isVsAI); // 是否為人機對戰模式
   protected aiIsThinking = computed(() => this.gameState().aiState.isThinking); // AI 是否正在思考
-  protected aiThinkingText = computed(() => this.gameState().aiState.thinkingText); // AI 思考狀態文字
-  protected aiDifficulty = signal<'easy' | 'medium' | 'hard'>('medium'); // AI 難度設定
+
+  /** 電腦走步的編號；作廢時加一，讓還在計算的結果失效 */
+  private aiTurn = 0;
+  private aiTimer?: ReturnType<typeof setTimeout>;
+  protected aiDifficulty = signal<AIDifficulty>('medium'); // AI 難度設定
+
+  /** 對電腦時玩家執哪一方；執黑時電腦執紅先走，棋盤翻轉讓黑方在下 */
+  protected readonly playerColor = signal<PlayerColor>(PlayerColor.RED);
+  protected readonly aiColor = computed(() => oppositeColor(this.playerColor()));
+  protected readonly flipped = computed(() => this.isVsAI() && this.playerColor() === PlayerColor.BLACK);
+
+  /** 悔棋用：每一步走之前的快照，重新開始時清空 */
+  private readonly snapshots = signal<readonly Snapshot[]>([]);
 
   // API Key Modal (保留以後可能用到)
-  protected hasApiKey = computed(() => this.chineseChessService.hasApiKey()); // 是否有 Gemini API Key
-  protected isGeminiEnabled = computed(() => this.hasApiKey() && this.isVsAI()); // 是否啟用 Gemini AI
-  protected isApiKeyModalOpen = signal(false); // API Key 設定彈窗是否開啟
-
-  // 下拉選單控制
-  protected isDropdownOpen = signal(false); // 模式/難度下拉選單是否開啟
 
   // 棋譜彈窗控制
   protected isMoveHistoryModalOpen = signal(false); // 棋譜記錄彈窗是否開啟
 
   // 互動控制
   protected isAITurn = computed(
-    () => this.isVsAI() && this.currentPlayer() === PlayerColor.BLACK && !this.gameOver()
+    () => this.isVsAI() && this.currentPlayer() === this.aiColor() && !this.gameOver()
   ); // 是否輪到 AI 下棋
 
   protected canInteract = computed(
-    () => !this.isVsAI() || this.currentPlayer() === PlayerColor.RED
+    () => !this.isVsAI() || this.currentPlayer() === this.playerColor()
   ); // 玩家是否可以點擊棋盤 (非 AI 回合)
 
+  /** 雙人退一步；對電腦退回玩家上一步之前（連同電腦的回應） */
+  protected readonly canUndo = computed(() => {
+    const snapshots = this.snapshots();
+    if (!this.isVsAI()) return snapshots.length > 0;
+    return snapshots.some((snap) => snap.currentPlayer === this.playerColor());
+  });
+
   protected readonly PlayerColor = PlayerColor;
-  protected readonly Math = Math;
+
+  // ── 畫面 ──
+  protected readonly opponents = OPPONENTS;
+  protected readonly boardLines = BOARD_LINES;
+  /** 棋盤上下緣的路數：一般黑方在上；翻轉後紅方在上，畫面上的排列剛好相同，只是分屬的一方對調 */
+  protected readonly topFiles = computed(() => (this.flipped() ? [...RED_FILES].reverse() : BLACK_FILES));
+  protected readonly bottomFiles = computed(() => (this.flipped() ? [...BLACK_FILES].reverse() : RED_FILES));
+
+  /** 上一步的起點與終點，用來畫四個小角框 */
+  private readonly lastMove = signal<{ from: Position; to: Position } | null>(null);
+  /** 走法不成立時的回饋，下一次操作就清掉 */
+  private readonly feedback = signal('');
+
+  protected readonly opponent = computed<Opponent>(() => (this.isVsAI() ? this.aiDifficulty() : 'pvp'));
+
+  /** 回合指示：對電腦時，黑方顯示「電腦走」 */
+  protected readonly turnText = computed(() => {
+    if (this.gameOver()) return '對局結束';
+    if (this.isVsAI() && this.currentPlayer() === this.aiColor()) return '電腦走';
+    return this.currentPlayer() === PlayerColor.RED ? '紅方走' : '黑方走';
+  });
+
+  protected readonly points = computed<PointView[]>(() => {
+    const state = this.gameState();
+    const selected = state.selectedPiece;
+    const last = this.lastMove();
+    const isTarget = (x: number, y: number) => state.validMoves.some((m) => m.x === x && m.y === y);
+    const isLast = (x: number, y: number) =>
+      !!last && ((last.from.x === x && last.from.y === y) || (last.to.x === x && last.to.y === y));
+
+    const points = state.board.flatMap((row, y) =>
+      row.map((piece, x) => {
+        const target = isTarget(x, y);
+        const symbol = piece ? this.chineseChessService.getPieceSymbol(piece) : '';
+        const side = piece ? (piece.color === PlayerColor.RED ? '紅' : '黑') : '';
+        // 位置以紅方視角唸：路數由右往左一到九，橫線由下往上一到十
+        const where = `${RED_FILES[x]}路${CHINESE_NUMERALS[9 - y]}`;
+        return {
+          x,
+          y,
+          piece,
+          symbol,
+          label: piece ? `${side}${symbol}，${where}` : where,
+          selected: !!piece && piece === selected,
+          target: target && !piece,
+          capture: target && !!piece,
+          lastMove: isLast(x, y),
+        };
+      })
+    );
+    // 翻轉棋盤：依列排列的格子倒過來就是轉 180 度
+    return this.flipped() ? points.reverse() : points;
+  });
+
+  /** 訊息列：結束、電腦思考、操作回饋、將軍、上一步，依序優先 */
+  protected readonly message = computed<{ text: string; tone: 'normal' | 'danger' | 'success'; action: MessageAction }>(() => {
+    const state = this.gameState();
+    const { status } = state;
+    if (status.gameOver) {
+      if (!status.winner) return { text: `和棋${status.winReason && status.winReason !== '和棋' ? '：' + status.winReason : ''}`, tone: 'normal', action: 'restart' };
+      const side = status.winner === PlayerColor.RED ? '紅方' : '黑方';
+      const lost = state.isVsAI && status.winner === this.aiColor();
+      return { text: `${side}勝${status.winReason ? '：' + status.winReason : ''}`, tone: lost ? 'danger' : 'success', action: 'restart' };
+    }
+    if (state.aiState.isThinking) return { text: '電腦思考中…', tone: 'normal', action: null };
+    if (this.feedback()) return { text: this.feedback(), tone: 'normal', action: null };
+    if (status.isInCheck || status.isSelfInCheck) {
+      const humanInCheck = state.isVsAI && state.currentPlayer === this.playerColor();
+      return { text: humanInCheck ? '被將軍了，要先解將。' : '將軍！', tone: 'danger', action: null };
+    }
+    const history = state.moveHistory;
+    // 對電腦、玩家還沒走第一步時，可以換邊
+    const canSwitchSide = state.isVsAI && !this.snapshots().some((snap) => snap.currentPlayer === this.playerColor());
+    if (history.length === 0) {
+      const text = state.isVsAI ? '你執紅先走，點棋子再點落點。' : '紅方先走，點棋子再點落點。';
+      return { text, tone: 'normal', action: canSwitchSide ? 'side' : null };
+    }
+    const last = `上一步：${history[history.length - 1]}`;
+    return { text: canSwitchSide ? `電腦先走，${last}` : last, tone: 'normal', action: canSwitchSide ? 'side' : null };
+  });
+
+  /** 棋譜：每回合一列，紅方一步、黑方一步 */
+  protected readonly historyRows = computed(() => {
+    const history = this.moveHistory();
+    const rows: { turn: number; red: string; black: string | null }[] = [];
+    for (let i = 0; i < history.length; i += 2) {
+      rows.push({ turn: i / 2 + 1, red: history[i], black: history[i + 1] ?? null });
+    }
+    return rows;
+  });
 
   // 遊戲規則定義
   protected readonly gameRules: GameRule = {
@@ -90,12 +285,17 @@ export class ChineseChess implements OnInit, OnDestroy {
     rules: [
       '點擊選擇棋子，再點擊目標位置移動',
       '紅方先行，雙方輪流下棋',
-      '將軍對方的將/帥即獲勝',
+      '將死對方，或讓對方無棋可走，就獲勝',
+      '被將軍時只能走解將的棋；也不能走讓自己被將軍、或讓將帥直接照面的棋',
       '將/帥不能離開九宮格範圍',
       '兵/卒過河後可橫向移動',
       '馬走日字且不能蹩腿',
       '象/相走田字且不能過河',
       '車走直線，砲隔子吃棋',
+      '對電腦時，開局可以按「改執黑」換邊；執黑時電腦先走',
+      '悔棋：雙人退一步；對電腦退回你上一步之前',
+      '記譜：紅方用中文數字，黑方用阿拉伯數字',
+      '鍵盤：方向鍵移動，Enter 選子、落子',
     ],
   };
 
@@ -115,43 +315,20 @@ export class ChineseChess implements OnInit, OnDestroy {
     });
 
     this.resetGame();
-    this.chineseChessService.updateApiKeyStatus();
 
     // 初始化為自動模式 (ChessDB優先 → XQWLight備用)
     this.chineseChessAiService.setAIMode('auto');
 
     // 初始化 AI 難度設定
     this.chineseChessAiService.setDifficulty(this.aiDifficulty());
-
-    // 恢復事件監聽器 - 保留以後可能用到
-    if (typeof window !== 'undefined') {
-      this.apiKeyUpdateListener = () => {
-        this.chineseChessService.updateApiKeyStatus();
-        // 當 API key 狀態改變時，重新檢查 AI 類型
-        if (this.hasApiKey() && this.aiType() === 'local') {
-          this.setAIType('service');
-        }
-      };
-      window.addEventListener('gemini_api_key_updated', this.apiKeyUpdateListener);
-
-      // 點擊外部關閉下拉選單
-      document.addEventListener('click', (event) => {
-        const target = event.target as Element;
-        if (!target.closest('.dropdown-container') && this.isDropdownOpen()) {
-          this.closeDropdown();
-        }
-      });
-    }
   }
 
   /**
    * Angular 生命週期：元件銷毀
-   * 清理事件監聽器，防止記憶體洩漏
+   * 作廢還沒算完的電腦走步
    */
   ngOnDestroy(): void {
-    if (typeof window !== 'undefined' && this.apiKeyUpdateListener) {
-      window.removeEventListener('gemini_api_key_updated', this.apiKeyUpdateListener);
-    }
+    this.cancelPendingAI();
   }
 
   /**
@@ -159,8 +336,62 @@ export class ChineseChess implements OnInit, OnDestroy {
    * 重新初始化棋盤、棋子位置和遊戲狀態
    */
   resetGame(): void {
+    this.cancelPendingAI();
     const newGameState = this.chineseChessService.initializeGameState();
-    this.gameState.set(newGameState);
+    // 保留目前選的對手（雙人或對電腦）
+    this.gameState.set({ ...newGameState, isVsAI: this.gameState().board.length ? this.isVsAI() : newGameState.isVsAI });
+    this.lastMove.set(null);
+    this.feedback.set('');
+    this.snapshots.set([]);
+    this.lastSelectedPiece = null;
+    // 玩家執黑時，電腦執紅先走
+    if (this.isAITurn()) this.triggerAIMove();
+  }
+
+  /** 換邊並重新開局（只在玩家還沒走第一步時出現） */
+  protected switchSide(): void {
+    this.playerColor.set(oppositeColor(this.playerColor()));
+    this.resetGame();
+  }
+
+  /** 悔棋：雙人退一步；對電腦退回玩家上一步之前，電腦還在思考就一併取消 */
+  protected undoMove(): void {
+    if (!this.canUndo()) return;
+    this.cancelPendingAI();
+
+    const snapshots = [...this.snapshots()];
+    let target = snapshots.pop()!;
+    if (this.isVsAI()) {
+      while (target.currentPlayer !== this.playerColor()) target = snapshots.pop()!;
+    }
+    this.snapshots.set(snapshots);
+
+    this.lastSelectedPiece = null;
+    this.chineseChessService.clearCaches();
+    this.gameState.update((state) => ({
+      ...state,
+      board: target.board,
+      currentPlayer: target.currentPlayer,
+      moveHistory: target.moveHistory,
+      status: target.status,
+      selectedPiece: null,
+      validMoves: [],
+      aiState: { isThinking: false, thinkingText: '' },
+    }));
+    this.lastMove.set(target.lastMove);
+    this.feedback.set('');
+  }
+
+  /** 走子前存下快照（service 會直接改棋盤，所以要深拷貝） */
+  private saveSnapshot(state: GameState): void {
+    const snapshot: Snapshot = {
+      board: cloneBoard(state.board),
+      currentPlayer: state.currentPlayer,
+      moveHistory: state.moveHistory,
+      status: state.status,
+      lastMove: this.lastMove(),
+    };
+    this.snapshots.update((list) => [...list, snapshot]);
   }
 
   /**
@@ -170,8 +401,9 @@ export class ChineseChess implements OnInit, OnDestroy {
    * @param y 點擊位置的 y 座標 (0-9)
    */
   onSquareClick(x: number, y: number): void {
-    if (this.gameOver() || !this.canInteract()) return;
+    if (this.gameOver() || !this.canInteract() || this.aiIsThinking()) return;
 
+    this.feedback.set('');
     const currentState = this.gameState();
     const piece = currentState.board[y][x];
 
@@ -208,6 +440,9 @@ export class ChineseChess implements OnInit, OnDestroy {
     } else {
       // 點擊無效位置，取消選擇
       this.deselectPiece();
+      if (!piece || piece !== currentState.selectedPiece) {
+        this.feedback.set('這步不能走，請重新選一顆棋子。');
+      }
     }
   }
 
@@ -288,10 +523,13 @@ export class ChineseChess implements OnInit, OnDestroy {
     const piece = currentState.board[from.y][from.x];
     if (!piece) return;
 
+    this.saveSnapshot(currentState);
     const result: MoveResult = this.chineseChessService.makeMove(currentState, from, to);
 
     if (result.success) {
       this.processMoveResult(result, piece, from, to, currentState);
+    } else {
+      this.snapshots.update((list) => list.slice(0, -1));
     }
   }
 
@@ -326,6 +564,7 @@ export class ChineseChess implements OnInit, OnDestroy {
 
     // 更新遊戲狀態
     this.updateGameState(currentState, nextPlayer, newHistory, gameResult);
+    this.lastMove.set({ from, to });
 
     // 如果是人機對戰且輪到 AI，觸發 AI 移動
     this.checkAndTriggerAIMove(gameResult.gameOver, currentState.isVsAI, nextPlayer);
@@ -362,15 +601,7 @@ export class ChineseChess implements OnInit, OnDestroy {
   }
 
   private checkAndTriggerAIMove(gameOver: boolean, isVsAI: boolean, nextPlayer: PlayerColor): void {
-    console.log('檢查AI觸發條件:', {
-      gameOver,
-      isVsAI,
-      nextPlayer,
-      shouldTrigger: !gameOver && isVsAI && nextPlayer === PlayerColor.BLACK,
-    });
-
-    if (!gameOver && isVsAI && nextPlayer === PlayerColor.BLACK) {
-      console.log('準備觸發AI移動...');
+    if (!gameOver && isVsAI && nextPlayer === this.aiColor()) {
       this.triggerAIMove();
     }
   }
@@ -385,93 +616,44 @@ export class ChineseChess implements OnInit, OnDestroy {
 
     const pieceSymbol = this.chineseChessService.getPieceSymbol(piece);
     const file = this.getFileNumber(piece.color, from.x);
-    const action = this.getMoveAction(piece.color, from, to);
+    const action = this.getMoveAction(piece, from, to);
 
-    return `${pieceSymbol}${this.toChineseNum(file)}${action}`;
+    return `${pieceSymbol}${this.formatNumber(piece.color, file)}${action}`;
   }
 
-  private toChineseNum(n: number): string {
-    const chineseNum = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
-    if (n >= 1 && n <= 9) {
-      return chineseNum[n - 1];
-    }
-    return n.toString();
+  /** 記譜數字：紅方用中文數字，黑方用阿拉伯數字（例如「炮二平五」「砲8平5」） */
+  private formatNumber(color: PlayerColor, n: number): string {
+    if (color === PlayerColor.BLACK) return String(n);
+    return n >= 1 && n <= 9 ? CHINESE_NUMERALS[n - 1] : String(n);
   }
 
   private getFileNumber(color: PlayerColor, x: number): number {
     return color === PlayerColor.RED ? 9 - x : x + 1;
   }
 
-  private getMoveAction(color: PlayerColor, from: Position, to: Position): string {
+  private getMoveAction(piece: ChessPiece, from: Position, to: Position): string {
+    const { color } = piece;
     const rank = to.y - from.y;
+    const toFile = this.getFileNumber(color, to.x);
 
     if (rank === 0) {
       // 平移
-      const toFile = this.getFileNumber(color, to.x);
-      return '平' + this.toChineseNum(toFile);
-    } else {
-      // 進退
-      const isForward = this.isMoveForward(color, rank);
-      const direction = isForward ? '進' : '退';
-      return direction + this.toChineseNum(Math.abs(rank));
+      return '平' + this.formatNumber(color, toFile);
     }
+
+    // 進退：直走的棋子寫走幾步；馬、象、士斜走，寫落點的路數（例如「馬二進三」）
+    const direction = this.isMoveForward(color, rank) ? '進' : '退';
+    const movesDiagonally = DIAGONAL_PIECES.has(piece.type);
+    return direction + this.formatNumber(color, movesDiagonally ? toFile : Math.abs(rank));
   }
 
   private isMoveForward(color: PlayerColor, rank: number): boolean {
     return (color === PlayerColor.RED && rank < 0) || (color === PlayerColor.BLACK && rank > 0);
   }
 
-  getSquareClass(x: number, y: number): string {
-    let classes = 'chess-square';
-
-    const piece = this.board()[y]?.[x];
-
-    if (piece?.isSelected) {
-      classes += ' selected';
-    }
-
-    if (this.isValidMove(x, y)) {
-      classes += ' valid-move';
-    }
-
-    // 宮殿背景
-    if (
-      this.chineseChessService.isInPalace(x, y, PlayerColor.RED) ||
-      this.chineseChessService.isInPalace(x, y, PlayerColor.BLACK)
-    ) {
-      classes += ' palace';
-    }
-
-    return classes;
-  }
-
-  getPieceClass(piece: ChessPiece | null): string {
-    if (!piece) return '';
-
-    let classes = `chess-piece ${piece.color}`;
-
-    if (piece.isSelected) {
-      classes += ' selected';
-    }
-
-    return classes;
-  }
-
-  getPieceSymbol(piece: ChessPiece | null): string {
-    if (!piece) return '';
-    return this.chineseChessService.getPieceSymbol(piece);
-  }
-
-  getRowNumbers(): number[] {
-    return Array.from({ length: 10 }, (_, i) => 10 - i);
-  }
-
-  getColumnLetters(): string[] {
-    return ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
-  }
-
   // ============ AI相關方法 ============
   toggleGameMode(): void {
+    this.cancelPendingAI();
     const currentState = this.gameState();
     const newIsVsAI = !currentState.isVsAI;
 
@@ -485,10 +667,10 @@ export class ChineseChess implements OnInit, OnDestroy {
       },
     });
 
-    // If switching to AI mode and it's currently black's turn, trigger AI move
+    // 切到對電腦時，如果正好輪到電腦那一方，就讓電腦走
     if (
       newIsVsAI &&
-      currentState.currentPlayer === PlayerColor.BLACK &&
+      currentState.currentPlayer === this.aiColor() &&
       !currentState.status.gameOver
     ) {
       this.triggerAIMove();
@@ -501,15 +683,26 @@ export class ChineseChess implements OnInit, OnDestroy {
 
     this.prepareAIThinking(currentState);
 
+    this.cancelPendingAI();
+    const turn = this.aiTurn;
     // 使用 setTimeout 添加延遲，模擬 AI 思考
-    setTimeout(async () => {
+    this.aiTimer = setTimeout(async () => {
       try {
-        await this.executeAIMove(currentState);
+        await this.executeAIMove(currentState, turn);
       } catch (error) {
         console.error('🤖 AI移動出錯:', error);
-        this.aiSurrender();
+        if (turn === this.aiTurn) this.aiSurrender();
       }
     }, GAME_CONSTANTS.AI_THINKING_DELAY);
+  }
+
+  /**
+   * 作廢還沒算完的電腦走步：重新開始、切換對手、離開頁面時呼叫。
+   * 引擎的計算無法中途停止，所以用編號判斷，算完時編號不同就丟棄結果
+   */
+  private cancelPendingAI(): void {
+    this.aiTurn++;
+    clearTimeout(this.aiTimer);
   }
 
   private prepareAIThinking(currentState: GameState): void {
@@ -526,8 +719,9 @@ export class ChineseChess implements OnInit, OnDestroy {
     });
   }
 
-  private async executeAIMove(currentState: GameState): Promise<void> {
+  private async executeAIMove(currentState: GameState, turn: number): Promise<void> {
     const aiMove = await this.chineseChessAiService.makeAIMove(currentState);
+    if (turn !== this.aiTurn) return; // 這段期間棋局已重開或換了對手
 
     if (aiMove) {
       console.log('🤖 AI選擇移動:', aiMove);
@@ -543,10 +737,13 @@ export class ChineseChess implements OnInit, OnDestroy {
     const piece = currentState.board[from.y][from.x];
     if (!piece) return;
 
+    this.saveSnapshot(currentState);
     const result: MoveResult = this.chineseChessService.makeMove(currentState, from, to);
 
     if (result.success) {
       this.processAIMoveResult(result, piece, from, to, currentState);
+    } else {
+      this.snapshots.update((list) => list.slice(0, -1));
     }
   }
 
@@ -570,6 +767,7 @@ export class ChineseChess implements OnInit, OnDestroy {
 
     // 清除選擇狀態
     this.clearPieceSelections(currentState);
+    this.lastMove.set({ from, to });
 
     this.gameState.set({
       ...currentState,
@@ -594,8 +792,8 @@ export class ChineseChess implements OnInit, OnDestroy {
       ...currentState,
       status: {
         gameOver: true,
-        winner: PlayerColor.RED,
-        winReason: 'AI 投降',
+        winner: this.playerColor(),
+        winReason: '電腦認輸',
         isInCheck: false,
         isSelfInCheck: false,
         isCheckmate: false,
@@ -605,50 +803,15 @@ export class ChineseChess implements OnInit, OnDestroy {
         isThinking: false,
         thinkingText: '',
       },
-      moveHistory: [...currentState.moveHistory, '🤖 AI投降'],
     });
   }
 
   // 設置AI難度
-  setAIDifficulty(difficulty: 'easy' | 'medium' | 'hard'): void {
+  setAIDifficulty(difficulty: AIDifficulty): void {
     this.aiDifficulty.set(difficulty);
     // 真正傳遞難度設定給 AI 引擎
     this.chineseChessAiService.setDifficulty(difficulty);
     console.log('🤖 AI難度設置為:', difficulty);
-  }
-
-  // 獲取當前AI難度的中文描述
-  getAIDifficultyText(): string {
-    const difficulty = this.aiDifficulty();
-    switch (difficulty) {
-      case 'easy':
-        return '簡單';
-      case 'medium':
-        return '中等';
-      case 'hard':
-        return '困難';
-      default:
-        return '中等';
-    }
-  }
-
-  // 獲取當前模式按鈕文字
-  getCurrentModeText(): string {
-    if (this.isVsAI()) {
-      return `🤖 ${this.getAIDifficultyText()}AI`;
-    } else {
-      return '👥 雙人模式';
-    }
-  }
-
-  // 切換下拉選單開關
-  toggleDropdown(): void {
-    this.isDropdownOpen.set(!this.isDropdownOpen());
-  }
-
-  // 關閉下拉選單
-  closeDropdown(): void {
-    this.isDropdownOpen.set(false);
   }
 
   // 打開棋譜記錄彈窗
@@ -661,8 +824,8 @@ export class ChineseChess implements OnInit, OnDestroy {
     this.isMoveHistoryModalOpen.set(false);
   }
 
-  // 選擇模式（整合模式切換和難度設定）
-  selectMode(mode: 'pvp' | 'easy' | 'medium' | 'hard'): void {
+  // 選擇對手（整合模式切換和難度設定）
+  selectMode(mode: Opponent): void {
     if (mode === 'pvp') {
       // 切換到雙人模式
       if (this.isVsAI()) {
@@ -675,73 +838,5 @@ export class ChineseChess implements OnInit, OnDestroy {
       }
       this.setAIDifficulty(mode);
     }
-    this.closeDropdown();
-  }
-
-  // === Gemini API 相關方法 - 保留以後可能用到 ===
-  openApiKeyModal(): void {
-    this.isApiKeyModalOpen.set(true);
-  }
-
-  closeApiKeyModal(): void {
-    this.isApiKeyModalOpen.set(false);
-  }
-
-  clearApiKey(): void {
-    // 從 localStorage 中移除 API Key
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem('gemini-api-key');
-    }
-
-    // 更新 API Key 狀態
-    this.chineseChessService.updateApiKeyStatus();
-
-    // 如果正在使用 Gemini AI，則自動切換回本地端 AI
-    if (this.aiType() === 'service') {
-      this.setAIType('local');
-    }
-
-    console.log('Gemini API Key 已清除');
-  }
-
-  onApiKeySaved(): void {
-    console.log('onApiKeySaved called');
-    this.chineseChessService.updateApiKeyStatus();
-    console.log('hasApiKey after save:', this.hasApiKey());
-
-    // 延遲關閉 modal，確保狀態更新完成
-    setTimeout(() => {
-      this.closeApiKeyModal();
-    }, 100);
-  }
-
-  onApiKeyCleared(): void {
-    console.log('onApiKeyCleared called');
-    this.chineseChessService.updateApiKeyStatus();
-    console.log('hasApiKey after clear:', this.hasApiKey());
-
-    // 如果正在使用 Gemini AI，則自動切換回本地端 AI
-    if (this.aiType() === 'service') {
-      this.setAIType('local');
-    }
-
-    // 延遲關閉 modal，確保狀態更新完成
-    setTimeout(() => {
-      this.closeApiKeyModal();
-    }, 100);
-  }
-
-  setAIType(type: 'local' | 'service'): void {
-    this.aiType.set(type);
-
-    // 當切換到 service 模式但沒有 API key 時，自動打開設定對話框
-    if (type === 'service' && !this.hasApiKey()) {
-      this.openApiKeyModal();
-    }
-
-    // 設置 ChessAIService 的 AI 類型
-    this.chineseChessAiService.setUseGeminiAI(type === 'service');
-
-    console.log(`🤖 已切換 AI 類型: ${type}`);
   }
 }

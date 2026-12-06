@@ -28,6 +28,12 @@ export class XQWLightStrategy extends BaseAIStrategy {
   private searchDepth = XQWLIGHT_CONFIG.DEPTHS.medium;
   private startTime = 0;
   private nodeCount = 0;
+  /** 這次搜尋電腦執哪一方（searchRoot 開始時設定） */
+  private aiColor: PlayerColor = PlayerColor.BLACK;
+
+  private opponentColor(): PlayerColor {
+    return this.aiColor === PlayerColor.BLACK ? PlayerColor.RED : PlayerColor.BLACK;
+  }
 
   // 殺手移動表和歷史表
   private killerMoves: Map<number, Array<{ from: Position; to: Position }>> = new Map();
@@ -95,7 +101,9 @@ export class XQWLightStrategy extends BaseAIStrategy {
   // ==========================================
 
   private searchRoot(gameState: GameState, depth: number): MoveScore | null {
-    const aiColor = PlayerColor.BLACK; // AI 總是黑方
+    // 電腦下輪到的那一方（玩家執黑時電腦執紅）；搜尋與評分都以這一方為正
+    this.aiColor = gameState.currentPlayer;
+    const aiColor = this.aiColor;
     const moves = this.generateAllMoves(gameState, aiColor);
     if (moves.length === 0) return null;
 
@@ -123,7 +131,8 @@ export class XQWLightStrategy extends BaseAIStrategy {
         continue;
       }
 
-      const score = -this.alphaBetaSearch(
+      // alphaBetaSearch 回傳的已是電腦這一方的分數，不能再取負號（取負號會挑最差的一步）
+      const score = this.alphaBetaSearch(
         newState,
         depth - 1,
         -XQWLIGHT_CONFIG.INFINITY,
@@ -159,7 +168,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
       return this.evaluatePosition(gameState);
     }
 
-    const currentColor = isMaximizing ? PlayerColor.BLACK : PlayerColor.RED;
+    const currentColor = isMaximizing ? this.aiColor : this.opponentColor();
     const moves = this.generateAllMoves(gameState, currentColor);
 
     // 無移動可走 - 檢查是否將死
@@ -287,7 +296,8 @@ export class XQWLightStrategy extends BaseAIStrategy {
       score += XQWLIGHT_CONFIG.CHECK_BONUS;
     }
 
-    return score;
+    // 以上都以黑方為正；電腦執紅時反過來
+    return this.aiColor === PlayerColor.BLACK ? score : -score;
   }
 
   // ==========================================
@@ -370,7 +380,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
   }
 
   private getFallbackMove(gameState: GameState): { from: Position; to: Position } | null {
-    return ChessValidation.getRandomLegalMove(gameState, PlayerColor.BLACK);
+    return ChessValidation.getRandomLegalMove(gameState, gameState.currentPlayer);
   }
 
   private recordKillerMove(depth: number, move: { from: Position; to: Position }): void {

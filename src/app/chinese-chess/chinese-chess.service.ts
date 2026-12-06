@@ -319,9 +319,9 @@ export class ChineseChessService {
 
   /**
    * 清除所有快取
-   * 在棋盤狀態改變時呼叫以確保快取一致性
+   * 在棋盤狀態改變時呼叫以確保快取一致性（悔棋還原棋盤時元件也會呼叫）
    */
-  private clearCaches(): void {
+  clearCaches(): void {
     this.moveCache.clear();
     BoardCacheUtils.resetCache(this.boardCache);
   }
@@ -366,7 +366,10 @@ export class ChineseChessService {
       return this.moveCache.get(cacheKey)!;
     }
 
-    const moves = this.calculatePieceMoves(piece, board, true);
+    // 只留合法的棋：走完不能仍被將軍，也不能讓兩個將帥照面
+    const moves = this.calculatePieceMoves(piece, board, true).filter((to) =>
+      ChessValidation.leavesOwnKingSafe(board, piece, to)
+    );
     this.moveCache.set(cacheKey, moves);
     return moves;
   }
@@ -549,17 +552,18 @@ export class ChineseChessService {
 
     piece.hasMoved = true;
 
-    // 遊戲結束條件檢查（僅用於狀態顯示）
-    const isCheckmate = isCheck ? this.isCheckmate(board, oppositeColor, moveCount + 1) : false;
-    const isStalemate = !isCheck ? this.isStalemate(board, oppositeColor, moveCount + 1) : false;
+    // 對方無棋可走就輸：被將軍是將死，沒被將軍是困斃（象棋困斃判負，不是和棋）
+    const noLegalMove = !ChessValidation.hasLegalMove(board, oppositeColor);
+    const isCheckmate = isCheck && noLegalMove;
+    const isStalemate = !isCheck && noLegalMove;
 
     return {
       success: true,
       captured: targetPiece || undefined,
       status: {
-        gameOver: isCheckmate || isStalemate,
-        winner: isCheckmate ? piece.color : null,
-        winReason: isCheckmate ? '將死對方' : isStalemate ? '和棋' : undefined,
+        gameOver: noLegalMove,
+        winner: noLegalMove ? piece.color : null,
+        winReason: isCheckmate ? '將死對方' : isStalemate ? '對方無棋可走' : undefined,
         isInCheck: isCheck,
         isSelfInCheck: isSelfInCheck,
         isCheckmate,

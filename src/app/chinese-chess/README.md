@@ -17,13 +17,12 @@ src/app/chinese-chess/
 │   ├── chinese-chess-piece-moves.ts   # 棋子走法管理類
 │   ├── chinese-chess-openings.ts      # 開局定式和戰略
 │   └── lru-cache.ts                   # LRU 快取實現
-├── strategies/                         # AI 策略模組
-│   ├── base-strategy.ts               # 策略基類
-│   ├── strategy-service.ts            # 策略管理服務
-│   ├── xqwlight-strategy.ts           # XQWLight 專業引擎
-│   └── gemini-ai-strategy.ts          # Gemini AI 策略（可選）
-└── gemini-api-key/                     # API 金鑰管理元件
-    └── gemini-api-key.component.ts
+└── strategies/                         # AI 策略模組
+    ├── base-strategy.ts               # 策略基類
+    ├── strategy-service.ts            # 策略管理服務
+    ├── xqwlight-strategy.ts           # XQWLight 專業引擎
+    ├── chessdb-strategy.ts            # ChessDB 雲庫
+    └── gemini-ai-strategy.ts          # Gemini AI 策略（可選，目前沒有設定 API Key 的介面）
 ```
 
 ## 架構設計模式
@@ -71,7 +70,7 @@ interface GameState {
   currentPlayer: PlayerColor; // 當前輪到的玩家
   selectedPiece: ChessPiece | null; // 目前選中的棋子
   validMoves: Position[]; // 選中棋子的有效移動位置
-  status: GameResult; // 遊戲狀態（將軍/將死/和棋）
+  status: GameResult; // 遊戲狀態（將軍／將死／困斃）
   moveHistory: string[]; // 移動歷史記錄（棋譜）
   isVsAI: boolean; // 是否為人機對戰模式
   aiState: AIState; // AI 思考狀態
@@ -101,7 +100,7 @@ enum GameResult {
   NONE = 'none',
   CHECK = 'check', // 將軍
   CHECKMATE = 'checkmate', // 將死
-  STALEMATE = 'stalemate', // 和棋
+  STALEMATE = 'stalemate', // 困斃：無棋可走，判負
   FACE_TO_FACE = 'face', // 王見王
 }
 
@@ -186,7 +185,9 @@ export const AI_CONFIG = {
 - `isKingsFacingEachOther()` - 王見王檢測
 - `isInCheck()` - 將軍檢測
 - `isCheckmate()` - 將死檢測
-- `wouldBeInCheckAfterMove()` - 移動後是否被將軍
+- `isStalemate()` - 困斃檢測（無棋可走，判負）
+- `leavesOwnKingSafe()` - 走完自己的將帥是否安全（不被將軍、不照面）；玩家可走位置與電腦選步都用它過濾
+- `hasLegalMove()` - 是否還有合法的棋可走
 
 ### 3. 棋子走法系統 (utils/chinese-chess-piece-moves.ts)
 
@@ -285,28 +286,27 @@ class XQWLightStrategy {
 
 ```typescript
 class ChineseChessService {
-  // 響應式狀態
-  gameState = signal<GameState>({ ...initialGameState });
+  hasApiKey = signal(false);                 // Gemini API Key 狀態
 
-  // 遊戲控制
-  initializeGameState(): void;
-  resetGame(): void;
-  setGameMode(isVsAI: boolean): void;
-  setAIDifficulty(difficulty: AIDifficulty): void;
+  // 棋局
+  initializeBoard(): (ChessPiece | null)[][];
+  initializeGameState(): GameState;
+  makeMove(gameState, from, to): MoveResult; // 走子並回傳將軍、勝負狀態
+  simulateMove(gameState, move): GameState;
 
-  // 遊戲操作
-  makeMove(from: Position, to: Position): MoveResult;
-  selectPiece(position: Position): void;
-  undoMove(): void;
+  // 規則判斷
+  getPossibleMoves(piece, board): Position[];
+  isInCheck(board, color): boolean;
+  isCheckmate(board, color): boolean;
+  isStalemate(board, color): boolean;
+  isPerpetualCheck(moveHistory): boolean;
+  wouldKingsFaceEachOther(board): boolean;
+  isMoveLegal(move, gameState): boolean;
 
-  // 私有方法
-  private switchPlayer(): void;
-  private checkGameStatus(): void;
-  private updateMoveHistory(move: Move): void;
-
-  // 工具方法
-  exportGame(): string;
-  importGame(pgn: string): boolean;
+  // 工具
+  getPieceSymbol(piece): string;            // 帥／將、仕／士……
+  convertToFEN(gameState): string;
+  updateApiKeyStatus(): void;
 }
 ```
 
@@ -345,33 +345,21 @@ class ChineseChessAiService {
 - 處理使用者互動事件
 - 管理棋譜顯示
 
-#### 關鍵方法
+#### 關鍵設計
+
+- **畫面資料由 computed 衍生**：`points()` 產生 90 個交叉點（棋子、選中、可走、可吃、上一步），`message()` 決定訊息列文字與顏色，`historyRows()` 把棋譜排成每回合一列。
+- **上一步**：元件另外記錄 `lastMove`（起點、終點），用來畫四個小角框。
+- **記譜**：`generateMoveNotation()` 產生中式記譜「棋子＋路數＋動作」。車、炮、兵、將直走時「進／退」後面寫步數；馬、象、士斜走，寫落點的路數（例如「馬二進三」）。紅方用中文數字、黑方用阿拉伯數字（例如「炮二平五」「砲8平5」）。
+- **悔棋**：每一步走之前用 `saveSnapshot()` 深拷貝棋盤存成快照（service 會直接改棋盤物件）。`undoMove()` 雙人退一步；對電腦退到玩家上一步之前，電腦還在思考就一併作廢，並呼叫 `clearCaches()`。
+- **執黑**：`playerColor` 決定玩家執哪一方，`aiColor` 是另一方；執黑時電腦執紅先走，`points()` 倒序輸出讓棋盤轉 180 度、黑方在下。只有玩家還沒走第一步時，訊息列會出現「改執黑／改執紅」。
 
 ```typescript
 class ChineseChess {
-  // 生命週期
-  ngOnInit() {
-    this.chineseChessService.initializeGameState();
-  }
-
-  // 使用者互動
-  onSquareClick(position: Position);
-  onPieceSelect(piece: ChessPiece);
-
-  // 遊戲控制
-  resetGame();
-  toggleGameMode();
-  setAIDifficulty(difficulty: AIDifficulty);
-  undoMove();
-
-  // 棋譜管理
-  toggleMoveHistory();
-  exportGame();
-  importGame(pgn: string);
-
-  // UI 工具
-  getPieceDisplay(piece: ChessPiece): string;
-  isValidMoveTarget(position: Position): boolean;
+  ngOnInit();                       // 設定 SEO、初始化棋局與 AI
+  onSquareClick(x, y);              // 選子、換子、走子
+  selectMode(mode: Opponent);       // 雙人／簡單／中等／困難
+  resetGame();                      // 重新開始，保留目前的對手設定
+  openMoveHistoryModal();           // 棋譜彈窗
 }
 ```
 
@@ -426,6 +414,10 @@ triggerAIMove()
   → 更新棋譜
 ```
 
+重新開始、切換對手、離開頁面時會呼叫 `cancelPendingAI()` 作廢還沒算完的那一步：XQWLight 以 `gameState.currentPlayer` 決定替哪一方搜尋，評分以電腦那一方為正，所以電腦執紅、執黑都能下。根節點直接取 `alphaBetaSearch()` 的結果（以前多了一個負號，會挑最差的一步）。
+
+引擎的計算無法中途停止，所以每次觸發都記下編號 `aiTurn`，算完時編號不同就丟棄結果，避免電腦的一步落到新棋局上。
+
 ## 遊戲規則
 
 ### 1. 王見王規則
@@ -460,18 +452,18 @@ triggerAIMove()
 
 ### 基本操作
 
-- **點擊棋子** - 選中棋子，顯示可走位置（綠色圓點）
+- **點擊棋子** - 選中棋子，顯示可走位置（木色圓點）與可吃的子（朱砂外圈）
 - **點擊目標位置** - 移動棋子
-- **點擊空白處** - 取消選中
+- **點擊其他位置** - 取消選中，訊息列提示重新選擇
+- **鍵盤** - Tab 進入棋盤後用方向鍵移動（共用 `GridNav` directive），Enter 選子、落子
 
 ### 功能按鈕
 
-- **重新開始** - 重置遊戲
-- **悔棋** - 撤銷上一步（人機模式撤銷 2 步）
-- **切換模式** - 雙人/人機對戰
-- **難度選擇** - 簡單/中等/困難
-- **棋譜按鈕** - 查看完整移動歷史
-- **匯出/匯入** - PGN 格式棋譜
+- **對手** - 分段選擇「雙人／簡單／中等／困難」，切換時不重開棋局
+- **棋譜** - 按鈕上顯示步數，點開看完整棋譜
+- **悔棋** - 雙人退一步；對電腦退回你上一步之前（連同電腦的回應）
+- **改執黑／改執紅** - 對電腦、還沒走第一步時出現在訊息列，換邊並重新開局
+- **重新開始** - 重置棋局（手機上顯示「重來」；400px 以下悔棋、棋譜只顯示圖示）
 
 ## AI 系統
 
@@ -505,41 +497,53 @@ triggerAIMove()
 
 ## UI/UX 設計
 
-### 響應式設計
+全站共用「木作遊戲櫃」設計系統，規格見 `docs/design-system.md` 3.4 節。
 
-- **棋盤自適應** - 根據螢幕尺寸調整棋盤大小
-- **觸控友好** - 大型可點擊區域
-- **視覺反饋** - 選中高亮、可走位置標示
+### 版面
 
-### 視覺元素
+```
+┌ 木框 ─────────────────────────────────┐
+│ [雙人][簡單][▓中等▓][困難] [↶][◷12][⟲] │  操作列：對手｜悔棋、棋譜、重新開始（圖示鈕）
+│ ● 上一步：炮二平五                       │  訊息列：小棋子表示輪到哪一方＋提示或勝負
+│ ╔ 紙面 ════════════════════════════╗   │
+│ ║ 1 2 3 … 9       （黑方路數，桌機）   ║   │
+│ ║ 棋盤：一張 SVG 畫格線，90 顆按鈕    ║   │
+│ ║ 九 八 七 … 一   （紅方路數，桌機）   ║   │
+│ ╚══════════════════════════════════╝   │
+└────────────────────────────────────────┘
+```
 
-#### 棋盤樣式
+- **格距**：`.layout` 上的 `--cell`，最大 52px，用共用的 `board-fit` 同時受視窗寬、高限制，整個棋盤（含紅方底線）不用捲動
+- **上方只有兩列**：控制項高度跟全站一樣是 `--control-h`（36px）
+- **格線**：一張 inline SVG（`viewBox="0 0 8 9"`），含九宮斜線與炮位、兵位的小 L 角；線寬固定 1.5px
+- **點擊區**：每個交叉點都是格距 × 格距的按鈕，`aria-label` 以紅方視角唸位置（例如「紅炮，二路三」）
+- **路數**：只在桌機顯示；黑方 1～9、紅方一～九，各自由右往左數，和棋譜一致。執黑翻轉時上下對調，畫面排列剛好不變
 
-- **楚河漢界** - 中間分隔線
-- **九宮格** - 將/帥活動區域標示
-- **座標標記** - a-i (橫) 和 0-9 (縱)
+### 棋子與標示
 
-#### 棋子顯示
+| 狀態 | 樣式 |
+| ---- | ---- |
+| 棋子 | 圓形，`sand-hi` 表面，2px 斜面，距外緣 3px 一圈細圈，楷體；紅方 `piece-red`、黑方 `ink` |
+| 選中 | 斜面反轉，2px 墨色外圈 |
+| 可走的空位 | 10px 木色實心點 |
+| 可吃的子 | 2px 朱砂外圈 |
+| 上一步 | 起點與終點各四個墨色小角 |
 
-- **紅方** - 紅色圓形，黑字
-- **黑方** - 黑色圓形，白字
-- **選中狀態** - 黃色高亮邊框
-- **可走位置** - 綠色圓點標記
+### 訊息列
 
-### 統計區塊
+| 狀態 | 文字 |
+| ---- | ---- |
+| 開局 | 紅方先走，點棋子再點落點。／對電腦：你執紅先走…＋〔改執黑〕 |
+| 執黑開局 | 電腦先走，上一步：炮二平五＋〔改執紅〕 |
+| 一般 | 上一步：炮二平五 |
+| 將軍 | 將軍！／被將軍了，要先解將。（朱砂色） |
+| 電腦思考 | 電腦思考中… |
+| 結束 | 紅方勝：將死對方（綠色；對電腦輸時朱砂色）＋〔再來一局〕 |
 
-- **當前對戰** - 顯示人機/雙人模式
-- **當前回合** - 紅方/黑方指示
-- **最後一步** - 顯示最新棋譜
-- **目前難度** - AI 難度設定
-- **棋譜記錄** - 整合式棋譜查看按鈕
+### 棋譜
 
-### 棋譜系統
-
-- **浮動彈窗** - 全螢幕棋譜記錄查看
-- **步數統計** - 實時顯示棋譜步數
-- **移動歷史** - 完整的對局記錄
-- **匯出功能** - 支援 PGN 格式
+- 紙底彈窗，每回合一列「1. 炮二平五　馬八進七」
+- 紅方那一步用紅字，最新一列砂色底
 
 ## 技術細節
 
@@ -621,9 +625,11 @@ export const OPENING_MOVES = {
 
 ### 新增棋譜格式
 
-1. 在 Service 實作匯出/匯入邏輯
+目前棋譜只在畫面上顯示，沒有匯出／匯入。要加的話：
+
+1. 在 Service 實作匯出/匯入邏輯（已有 `convertToFEN()` 可產生局面）
 2. 支援不同格式（PGN、FEN 等）
-3. 更新 UI 匯入/匯出介面
+3. 在棋譜彈窗加上匯出/匯入按鈕
 
 ## 程式碼品質原則
 
