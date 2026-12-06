@@ -1,0 +1,166 @@
+@use '../shared/styles/bevel' as *;
+
+:host {
+  display: block;
+}
+
+.lead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-chalk-muted);
+}
+
+.games {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 720px) {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+}
+
+.game-tile {
+  @include frame;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 12px;
+  color: var(--color-chalk);
+  text-decoration: none;
+  touch-action: manipulation;
+  @include focus-ring;
+
+  @media (min-width: 720px) {
+    gap: 16px;
+  }
+
+  &:hover {
+    border-color: #6e5847 #1a1410 #1a1410 #6e5847;
+
+    .game-title {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  &:active {
+    border-color: var(--color-wood-lo) var(--color-wood-hi) var(--color-wood-hi) var(--color-wood-lo);
+  }
+}
+
+.game-thumb {
+  flex-shrink: 0;
+  width: 96px;
+
+  @media (min-width: 720px) {
+    width: 160px;
+  }
+}
+
+.game-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.game-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.game-desc {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-chalk-muted);
+}
+
+.game-meta {
+  font-size: 13px;
+  color: var(--color-chalk-faint);
+}
+
+// 贊助：版面與 sop 專案相同（216px 寬、杯子＋兩行字），外觀改成砂色凸起按鈕
+.sponsor {
+  text-align: center;
+}
+
+.sponsor-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  width: min(216px, 100%);
+  padding: 14px 18px;
+  @include sand-raised;
+  color: var(--color-ink);
+  text-align: left;
+  text-decoration: none;
+  @include focus-ring(var(--color-honey), 3px);
+
+  &:hover {
+    background: var(--color-sand-hover);
+  }
+
+  &:active {
+    @include sand-sunken;
+
+    > * {
+      translate: 1px 1px;
+    }
+  }
+}
+
+.sponsor-cup {
+  flex-shrink: 0;
+  width: 36px;
+  height: 40px;
+  fill: currentColor;
+}
+
+// 熱氣用蜂蜜色，跟分數、主按鈕的強調色一致
+.sponsor-steam {
+  fill: var(--color-honey-lo);
+}
+
+.sponsor-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sponsor-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sponsor-sub {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--color-disabled-ink);
+}
+
+.comments {
+  h2 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  #comments {
+    min-height: 240px;
+  }
+}
+
+.comments-loading {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-chalk-faint);
+}
