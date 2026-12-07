@@ -4,7 +4,7 @@
   [style.--cols]="gameState().width"
   [style.--rows]="gameState().height"
 >
-  <app-game-header title="寵物連連看" [gameRules]="gameRules"></app-game-header>
+  <app-game-header title="寵物連連看" [gameRules]="gameRules" (rulesOpenChange)="onRulesOpenChange($event)"></app-game-header>
 
   <section class="frame" aria-label="寵物連連看">
     <!-- 操作：按鈕上顯示剩餘次數 -->

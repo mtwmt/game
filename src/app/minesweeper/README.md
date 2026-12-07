@@ -175,9 +175,13 @@ class MinesweeperService {
   private revealCellRecursive(position: Position);
   private checkGameStatus();
 
-  // 計時管理
+  // 計時管理：經過時間用 Date.now() 算（每 250ms 換算秒數），暫停的時間補回起點
+  //   暫停中算到暫停那一刻；系統時鐘往回調時不會是負的
   private startTimer();
-  private stopTimer();
+  pauseTimer();   // 切到別的分頁、看規則時；一局沒在計時就不動作
+  resumeTimer();  // 兩者都結束後繼續
+  private finishTimer(state);  // 輸贏那一刻：時間補到當下再停表（revealCell 更新 signal 時明寫 gameTime）
+  private stopTimer();         // 停表並清掉暫停狀態
 
   // 工具方法
   cleanup();
@@ -365,6 +369,7 @@ class Minesweeper {
 - 只在鍵盤操作時顯示焦點框 (`focus-visible`)
 - 點已翻開的數字：周圍旗子數等於數字時一次翻開其餘鄰格（`chordCell()`）；旗子插錯會踩到地雷
 - 最佳時間依盤面寬×高×地雷數分開記（手機與桌機盤面不同），存在 localStorage `game-records`
+- 計時：切到別的分頁、看規則時暫停，回來自動繼續；暫停的時間不算進遊戲時間與最佳時間
 - 鍵盤：棋盤套用共用的 `GridNav` directive，整個棋盤只佔一個 Tab 停留點；方向鍵移動、Home／End 跳到列頭尾、Enter 翻開、F 插旗
 
 ### SSR 與 hydration

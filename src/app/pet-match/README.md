@@ -276,7 +276,8 @@ class PetMatchService {
 
   // 計時管理
   private startLevelTimer();
-  private stopAllTimers();
+  private finishLevelTimer(state); // 過關：用時與倒數都補到這一刻（暫停中算到暫停那一刻）再停表
+  private stopAllTimers();    // 也清掉暫停狀態
 
   // 工具方法
   getRemainingShuffles(): number;
@@ -313,7 +314,7 @@ class PetMatchService {
 
 ```typescript
 class PetMatch {
-  ngOnInit();                 // 設定 SEO；瀏覽器中才 setDeviceType() + initializeGame()
+  ngOnInit();                 // 設定 SEO；瀏覽器中才 setDeviceType() + initializeGame()，再 syncTimers()（在背景分頁開啟時先暫停）
   onTileClick(tile);          // 選取、取消選取、選滿兩張就配對
   shuffleTiles();
   useHint();
@@ -362,7 +363,7 @@ class PetMatch {
 檢查關卡完成
 → PetMatchValidation.isLevelComplete()
 → 如果完成：
-  → 停止計時器
+  → 用時與倒數補到這一刻，停止計時器（finishLevelTimer）
   → 如果 level >= 5：
     → 設置 COMPLETE 狀態
   → 否則：
@@ -421,7 +422,7 @@ class PetMatch {
 ### 統計項目
 
 - 關卡、分數、剩餘時間（狀態列三個計數器）
-- 過關時在訊息列顯示用時
+- 過關時在訊息列顯示用時：算到過關那一刻，不等每秒一次的計時器；倒數也補到同一刻，用時加倒數剛好是關卡時間；系統時鐘往回調時不會是負的（`getElapsedTime()` 下限 0）
 
 ## UI/UX 設計
 
@@ -476,7 +477,7 @@ class PetMatch {
 
 - `ngOnDestroy` 清除所有計時器
 - 整場結束（時間到、沒得消、全破）時以 `recordOnFinish()` 交出總分，訊息列顯示「新紀錄！」或「最高 N」
-- 切到別的分頁時（`visibilitychange`）暫停倒數，回來後把離開的時間補回關卡開始時間再繼續（`pauseTimers()`／`resumeTimers()`）
+- 切到別的分頁時（`visibilitychange`）或打開遊戲規則時（`GameHeader` 的 `rulesOpenChange`）暫停倒數；兩者都結束後，把離開的時間補回關卡開始時間再繼續（`pauseTimers()`／`resumeTimers()`）
 - 適當的事件監聽器管理
 - 避免記憶體洩漏
 

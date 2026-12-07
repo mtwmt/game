@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, PLATFORM_ID, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameHeader } from '../shared/components/game-header/game-header';
+import { Sponsor } from '../shared/components/sponsor/sponsor';
 import { GameThumb, GameThumbKind } from './game-thumb/game-thumb';
 import { SeoService } from '../shared/services/seo.service';
 
@@ -20,7 +21,7 @@ interface Game {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, GameHeader, GameThumb],
+  imports: [RouterLink, GameHeader, GameThumb, Sponsor],
   templateUrl: './home.html',
   styleUrl: './home.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,7 +53,7 @@ export class Home implements OnInit {
     {
       title: '中國象棋',
       description: '和朋友對下，或挑戰電腦。',
-      meta: '雙人對戰，或三種電腦難度',
+      meta: '雙人、對電腦、75 題殘局',
       route: '/chinese-chess',
       thumb: 'chinese-chess',
     },

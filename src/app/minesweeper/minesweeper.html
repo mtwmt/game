@@ -5,7 +5,7 @@
   [style.--cols]="gameState().width"
   [style.--rows]="gameState().height"
 >
-  <app-game-header title="踩地雷" [gameRules]="gameRules()"></app-game-header>
+  <app-game-header title="踩地雷" [gameRules]="gameRules()" (rulesOpenChange)="onRulesOpenChange($event)"></app-game-header>
 
   <section class="frame" aria-label="踩地雷">
     <!-- 難度（原生 radio，支援方向鍵切換） -->

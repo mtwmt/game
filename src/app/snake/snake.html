@@ -3,7 +3,7 @@
   class="layout mx-auto flex w-full max-w-[max(24rem,calc(var(--cols)*var(--cell)+36px))] flex-col gap-[var(--stack-gap)]"
   [style.--cols]="boardSize"
 >
-  <app-game-header title="貪食蛇" [gameRules]="gameRules"></app-game-header>
+  <app-game-header title="貪食蛇" [gameRules]="gameRules" (rulesOpenChange)="onRulesOpenChange($event)"></app-game-header>
 
   <section class="frame" aria-label="貪食蛇">
     <!-- 狀態列：分數｜開始／暫停｜長度 -->

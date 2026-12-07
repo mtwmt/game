@@ -97,6 +97,9 @@ export class Snake implements OnInit, OnDestroy {
   // 最高分：撞到時交出分數
   protected readonly record = recordOnFinish(() => this.gameOver(), () => 'snake', () => this.score(), 'higher');
 
+  // 規則彈窗開著時，鍵盤交給彈窗
+  private rulesOpen = false;
+
   // 觸控控制
   private touchStartX = 0;
   private touchStartY = 0;
@@ -124,6 +127,9 @@ export class Snake implements OnInit, OnDestroy {
    */
   @HostListener('window:keydown', ['$event'])
   handleKeyPress(event: KeyboardEvent) {
+    // 規則彈窗開著：空白鍵要留給關閉鈕，方向鍵也不能動到後面的蛇；要在 preventDefault 之前離開
+    if (this.rulesOpen) return;
+
     const currentStatus = this.gameStatus();
 
     // 空白鍵控制
@@ -173,18 +179,29 @@ export class Snake implements OnInit, OnDestroy {
   }
 
   /**
-   * 切換暫停
-   */
-  /**
    * 切到別的分頁時自動暫停；回來時維持暫停，由玩家按繼續
    */
   @HostListener('document:visibilitychange')
   protected onVisibilityChange(): void {
-    if (document.hidden && this.gameStatus() === GameStatus.PLAYING) {
-      this.togglePause();
-    }
+    if (document.hidden) this.autoPause();
   }
 
+  /**
+   * 打開遊戲規則時比照切分頁：進行中就暫停；關掉後維持暫停，由玩家按繼續
+   */
+  protected onRulesOpenChange(open: boolean): void {
+    this.rulesOpen = open;
+    if (open) this.autoPause();
+  }
+
+  /** 進行中才暫停；等待、已暫停、結束時不動 */
+  private autoPause(): void {
+    if (this.gameStatus() === GameStatus.PLAYING) this.togglePause();
+  }
+
+  /**
+   * 切換暫停
+   */
   protected togglePause(): void {
     this.snakeService.togglePause();
   }

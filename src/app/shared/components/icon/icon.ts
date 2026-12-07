@@ -15,6 +15,7 @@ export type IconName =
   | 'hint'
   | 'history'
   | 'undo'
+  | 'cup'
   | 'arrow-up'
   | 'arrow-down'
   | 'arrow-left'
@@ -101,6 +102,15 @@ const ARROW_ROTATION: Partial<Record<IconName, number>> = {
           <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2.6 8a5.4 5.4 0 1 0 1.6-3.8" />
             <path d="M2.4 2.2v2.6H5M8 5v3.2l2.2 1.4" />
+          </g>
+        }
+        @case ('cup') {
+          <!-- 贊助的杯子：取自 sop 專案的 donate.svg（原 viewBox 26 14 84 96），等比縮成高 16、寬 14，水平置中；熱氣用 --icon-accent -->
+          <g transform="translate(1 0) scale(0.1666667) translate(-26 -14)">
+            <path d="M33 46h51v23c0 17-11 29-26 29S33 86 33 69V46z" fill="currentColor" />
+            <path d="M79 51h8c14 0 20 7 20 18s-7 18-22 18h-8v-10h7c8 0 12-3 12-8s-4-8-12-8h-5V51z" fill="currentColor" />
+            <rect x="28" y="103" width="70" height="5" fill="currentColor" />
+            <path d="M45 24h5v16h-5zM59 18h5v22h-5zM73 25h5v15h-5z" fill="var(--icon-accent, currentColor)" />
           </g>
         }
         @default {

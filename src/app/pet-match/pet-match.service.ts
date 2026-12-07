@@ -219,7 +219,7 @@ export class PetMatchService {
         currentState.gameStatus = GameStatus.COMPLETE;
       }
 
-      this.stopAllTimers();
+      this.finishLevelTimer(currentState);
     } else {
       // 檢查是否還有可用移動
       if (!this.logic.hasValidMoves(currentState.board, currentState.width, currentState.height, this.pathfinding)) {
@@ -418,7 +418,18 @@ export class PetMatchService {
   }
 
   /**
-   * 停止所有計時器
+   * 過關：用時補到這一刻再停表（比照踩地雷的 finishTimer）。每秒一次的計時器可能還沒跑到，
+   * 例如暫停又繼續之後計時器重新起算；暫停中過關就算到暫停那一刻。要在 stopAllTimers() 清掉 pausedAt 之前讀
+   */
+  private finishLevelTimer(state: GameState): void {
+    state.gameTime = this.logic.getElapsedTime(this.levelStartTime, this.pausedAt ?? Date.now());
+    // 倒數也補到同一刻，用時加倒數才會剛好等於關卡時間
+    state.countdownTime = Math.max(0, GAME_CONFIG.maxLevelTime - state.gameTime);
+    this.stopAllTimers();
+  }
+
+  /**
+   * 停止所有計時器，也清掉暫停狀態（和踩地雷一致：暫停中結束一關，之後恢復也不會在結束的關卡重新倒數）
    */
   private stopAllTimers(): void {
     if (this.gameTimer) {
@@ -429,6 +440,7 @@ export class PetMatchService {
       clearInterval(this.countdownTimer);
       this.countdownTimer = null;
     }
+    this.pausedAt = null;
   }
 
   /**
@@ -459,6 +471,5 @@ export class PetMatchService {
    */
   cleanup(): void {
     this.stopAllTimers();
-    this.pausedAt = null;
   }
 }

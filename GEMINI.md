@@ -51,11 +51,9 @@ Standard Angular CLI commands are used for managing the project.
   ```
 
 - **Run Unit Tests:**
-  Executes tests using Karma and Jasmine.
+  Executes tests using Jest (jest-preset-angular).
   ```bash
   npm test
-  # or
-  ng test
   ```
 
 ## Development Conventions

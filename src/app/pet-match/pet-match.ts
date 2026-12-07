@@ -88,6 +88,8 @@ export class PetMatch implements OnInit, OnDestroy {
 
   private pathTimeout?: ReturnType<typeof setTimeout>;
   private clearTimeoutId?: ReturnType<typeof setTimeout>;
+  /** 規則彈窗開著（倒數要暫停） */
+  private rulesOpen = false;
 
   // ── 從遊戲狀態衍生 ──
   protected readonly level = computed(() => this.gameState().level);
@@ -180,6 +182,8 @@ export class PetMatch implements OnInit, OnDestroy {
     if (this.isBrowser) {
       this.petMatchService.setDeviceType(window.innerWidth <= 768, window.innerWidth, window.innerHeight);
       this.petMatchService.initializeGame();
+      // 在背景分頁開啟時，一載入就先暫停，切過來才開始倒數
+      this.syncTimers();
     }
   }
 
@@ -190,7 +194,18 @@ export class PetMatch implements OnInit, OnDestroy {
 
   /** 切到別的分頁時暫停倒數，回來再繼續 */
   protected onVisibilityChange() {
-    if (document.hidden) this.petMatchService.pauseTimers();
+    this.syncTimers();
+  }
+
+  /** 看規則時暫停倒數，關掉再繼續（和切分頁同一條路） */
+  protected onRulesOpenChange(open: boolean) {
+    this.rulesOpen = open;
+    this.syncTimers();
+  }
+
+  /** 分頁隱藏或規則開著就暫停；兩者都沒有才繼續（例如開著規則切走再回來，仍然暫停） */
+  private syncTimers() {
+    if (document.hidden || this.rulesOpen) this.petMatchService.pauseTimers();
     else this.petMatchService.resumeTimers();
   }
 

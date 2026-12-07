@@ -138,11 +138,14 @@
     touch-action: manipulation;
     @include focus-ring;
 
-    &:active:not(:disabled) > * {
+    &:active:not(:disabled, [aria-disabled='true']) > * {
       translate: 1px 1px;
     }
 
-    &:disabled {
+    // 停用：原生 disabled，或 aria-disabled="true"（要留住焦點的按鈕，例如象棋重試中的〔重試〕：停用的按鈕留不住焦點）
+    // 滑過、按下的樣式都用 :not(:disabled, [aria-disabled='true']) 排除兩者；aria-disabled 的按鈕點了會不會動作由元件自己擋
+    &:disabled,
+    &[aria-disabled='true'] {
       background: var(--color-disabled);
       color: var(--color-disabled-ink);
       box-shadow: none;
@@ -160,13 +163,14 @@
     @include raised(var(--color-honey), var(--color-honey-hi), var(--color-honey-lo));
     color: var(--color-ink);
     font-weight: 700;
-    @include focus-ring(var(--color-ink));
+    // 焦點框畫在按鈕外 2px 的木框上（實心蜂蜜鈕只放在木框上）：ink 對 wood 只有 1.17 看不到，honey 會和按鈕黏成兩層框；chalk 對 wood 9.94
+    @include focus-ring(var(--color-chalk));
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
       background: var(--color-honey-hover);
     }
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled='true']) {
       @include sunken(var(--color-honey-hi), var(--color-honey-lo));
     }
   }
@@ -175,11 +179,11 @@
     @include sand-raised;
     color: var(--color-ink);
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
       background: var(--color-sand-hover);
     }
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled='true']) {
       @include sand-sunken;
     }
   }
@@ -188,11 +192,11 @@
     @include raised(var(--color-wood), var(--color-wood-hi), var(--color-wood-lo));
     color: var(--color-chalk);
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
       background: var(--color-wood-hover);
     }
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled='true']) {
       @include sunken(var(--color-wood-hi), var(--color-wood-lo));
     }
   }
@@ -202,7 +206,7 @@
     color: var(--color-on-cinnabar);
     font-weight: 700;
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled='true']) {
       @include sunken(var(--color-cinnabar-hi), var(--color-cinnabar-lo));
     }
   }

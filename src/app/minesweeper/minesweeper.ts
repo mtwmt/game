@@ -40,11 +40,15 @@ const SAVABLE_DIFFICULTIES: readonly string[] = [Difficulty.BEGINNER, Difficulty
   templateUrl: './minesweeper.html',
   styleUrl: './minesweeper.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:visibilitychange)': 'onVisibilityChange()' },
 })
 export class Minesweeper implements OnInit, OnDestroy {
   private minesweeperService = inject(MinesweeperService);
   private platformId = inject(PLATFORM_ID);
   private seoService = inject(SeoService);
+
+  /** 規則彈窗開著（計時要暫停） */
+  private rulesOpen = false;
 
   // 計算屬性
   protected readonly gameState = this.minesweeperService.gameState;
@@ -195,6 +199,23 @@ export class Minesweeper implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.minesweeperService.cleanup();
+  }
+
+  /** 切到別的分頁時暫停計時，回來再繼續 */
+  protected onVisibilityChange(): void {
+    this.syncTimer();
+  }
+
+  /** 看規則時暫停計時，關掉再繼續；只有一局進行中（計時在跑）才有作用 */
+  protected onRulesOpenChange(open: boolean): void {
+    this.rulesOpen = open;
+    this.syncTimer();
+  }
+
+  /** 分頁隱藏或規則開著就暫停；兩者都沒有才繼續 */
+  private syncTimer(): void {
+    if (document.hidden || this.rulesOpen) this.minesweeperService.pauseTimer();
+    else this.minesweeperService.resumeTimer();
   }
 
   /**

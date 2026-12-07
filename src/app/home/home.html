@@ -1,6 +1,6 @@
 <div class="home mx-auto flex w-full max-w-[880px] flex-col gap-6 sm:gap-8">
   <div class="flex flex-col gap-2">
-    <app-game-header title="遊戲中心" [showHome]="false"></app-game-header>
+    <app-game-header title="遊戲中心" [showHome]="false" [showStar]="true"></app-game-header>
     <p class="lead">打開瀏覽器就能玩，不用下載、沒有廣告。</p>
   </div>
 
@@ -22,28 +22,8 @@
     </ul>
   </nav>
 
-  <!-- 贊助：與 sop 專案相同，連到綠界隨喜贊助 -->
-  <aside class="sponsor" aria-label="隨喜贊助">
-    <a
-      class="sponsor-link"
-      href="https://payment.ecpay.com.tw/QuickCollect/PayData?%2bDPYp4kdkvngewwp7LwqtN30JIC2JQtzCRNKivpV29g%3d"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="前往綠界隨喜贊助，可自行填寫贊助金額"
-    >
-      <!-- 杯子圖形取自 sop 專案的 donate.svg，顏色改用網站 token -->
-      <svg class="sponsor-cup" viewBox="26 14 84 96" aria-hidden="true">
-        <path d="M33 46h51v23c0 17-11 29-26 29S33 86 33 69V46z" />
-        <path d="M79 51h8c14 0 20 7 20 18s-7 18-22 18h-8v-10h7c8 0 12-3 12-8s-4-8-12-8h-5V51z" />
-        <rect x="28" y="103" width="70" height="5" />
-        <path class="sponsor-steam" d="M45 24h5v16h-5zM59 18h5v22h-5zM73 25h5v15h-5z" />
-      </svg>
-      <span class="sponsor-text">
-        <span class="sponsor-title">請我喝杯咖啡</span>
-        <span class="sponsor-sub">隨喜贊助</span>
-      </span>
-    </a>
-  </aside>
+  <!-- 贊助：連到綠界隨喜贊助（shared/components/sponsor） -->
+  <app-sponsor />
 
   <!-- 留言 -->
   <section class="comments" aria-labelledby="comments-title">

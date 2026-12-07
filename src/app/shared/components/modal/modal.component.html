@@ -1,37 +1,35 @@
 @if (isOpen()) {
-<div class="modal-backdrop" (click)="onBackdropClick()">
-  <div
-    #dialog
-    class="modal"
-    [class.modal--md]="size() !== 'sm' && size() !== 'auto'"
-    role="dialog"
-    aria-modal="true"
-    [attr.aria-label]="title() || null"
-    tabindex="-1"
-    (click)="$event.stopPropagation()"
-  >
-    @if (title() || showCloseButton()) {
-    <div class="modal-header">
-      <h2>{{ title() }}</h2>
-      @if (showCloseButton()) {
-      <button
-        type="button"
-        class="modal-close btn btn--wood btn--icon"
-        aria-label="關閉"
-        (click)="onClose()"
-      >
-        <app-icon name="close" />
-      </button>
-      }
-    </div>
+<dialog
+  #dialog
+  class="modal"
+  [class.modal--md]="size() !== 'sm' && size() !== 'auto'"
+  [attr.aria-label]="title() || null"
+  (pointerdown)="onDialogPointerDown($event)"
+  (click)="onDialogClick($event)"
+  (cancel)="onCancel($event)"
+  (close)="onNativeClose()"
+>
+  @if (title() || showCloseButton()) {
+  <div class="modal-header">
+    <h2>{{ title() }}</h2>
+    @if (showCloseButton()) {
+    <button
+      type="button"
+      class="modal-close btn btn--wood btn--icon"
+      aria-label="關閉"
+      (click)="onClose()"
+    >
+      <app-icon name="close" />
+    </button>
     }
-
-    <div class="modal-body">
-      <ng-content></ng-content>
-      @if (hasFooter()) {
-      <ng-content select="[slot=footer]"></ng-content>
-      }
-    </div>
   </div>
-</div>
+  }
+
+  <div class="modal-body">
+    <ng-content></ng-content>
+    @if (hasFooter()) {
+    <ng-content select="[slot=footer]"></ng-content>
+    }
+  </div>
+</dialog>
 }
