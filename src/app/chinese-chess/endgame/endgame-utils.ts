@@ -5,6 +5,56 @@ const BOARD_HEIGHT = 10;
 const FILE_LETTERS = 'abcdefghi';
 const STORAGE_KEY = 'chess-endgame';
 
+/** 殘局主題篩選：三個主要主題加上「全部」與「其他」 */
+export type EndgameThemeFilter = 'all' | '車馬' | '馬炮' | '車炮' | 'other';
+
+export const ENDGAME_PRIMARY_THEMES = ['車馬', '馬炮', '車炮'] as const;
+
+export interface EndgameThemeOption {
+  value: EndgameThemeFilter;
+  label: string;
+  count: number;
+}
+
+/** 判斷某題的 theme 是否符合目前篩選 */
+export function matchesThemeFilter(theme: string, filter: EndgameThemeFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'other') return !(ENDGAME_PRIMARY_THEMES as readonly string[]).includes(theme);
+  return theme === filter;
+}
+
+/** 從題庫資料計算各主題篩選選項與題數 */
+export function buildThemeFilterOptions(puzzles: readonly { theme: string }[]): EndgameThemeOption[] {
+  const counts: Record<EndgameThemeFilter, number> = {
+    all: puzzles.length,
+    車馬: 0,
+    馬炮: 0,
+    車炮: 0,
+    other: 0,
+  };
+  for (const puzzle of puzzles) {
+    if ((ENDGAME_PRIMARY_THEMES as readonly string[]).includes(puzzle.theme)) {
+      counts[puzzle.theme as (typeof ENDGAME_PRIMARY_THEMES)[number]]++;
+    } else {
+      counts.other++;
+    }
+  }
+  return [
+    { value: 'all', label: '全部', count: counts.all },
+    { value: '車馬', label: '車馬', count: counts.車馬 },
+    { value: '馬炮', label: '馬炮', count: counts.馬炮 },
+    { value: '車炮', label: '車炮', count: counts.車炮 },
+    { value: 'other', label: '其他', count: counts.other },
+  ];
+}
+
+/** 篩選名稱（用於 aria-label） */
+export function themeFilterLabel(filter: EndgameThemeFilter): string {
+  if (filter === 'all') return '全部';
+  if (filter === 'other') return '其他';
+  return filter;
+}
+
 /** FEN 字母對應的棋子；象、馬各有兩種常見寫法 */
 const FEN_PIECES: Record<string, PieceType> = {
   k: PieceType.KING,

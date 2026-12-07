@@ -28,6 +28,7 @@ $piece-hi: #fffaf0;
   display: flex;
   align-items: center;
   gap: 6px;
+  container: controls / inline-size;
 
   .segmented {
     flex: 1;
@@ -55,10 +56,17 @@ $piece-hi: #fffaf0;
   }
 }
 
-// 殘局的選題鈕：顯示「3/75」
+// 殘局的選題鈕：格子圖示＋「選題」＋範圍內題號（320px 寬下只留圖示與題號，不擠壓玩法分段）
 .puzzle-btn {
+  gap: 4px;
   padding-inline: 8px;
   font-variant-numeric: tabular-nums;
+}
+
+@container controls (width < 320px) {
+  .puzzle-btn-label {
+    display: none;
+  }
 }
 
 // 訊息列開頭的小棋子：輪到哪一方
@@ -173,6 +181,15 @@ $piece-hi: #fffaf0;
   background: var(--color-wood-hi);
 }
 
+// 殘局提示的落點：朱砂虛線圈，和一般落點（實心點）、可吃的子（實線圈）分得開
+.point--hint:not(:has(.piece))::after {
+  content: '';
+  width: calc(var(--cell) * 0.7);
+  height: calc(var(--cell) * 0.7);
+  border: 3px dashed var(--color-cinnabar);
+  border-radius: 50%;
+}
+
 // 上一步：起點與終點各畫四個墨色小角（用 SVG 遮罩畫角，顏色仍用 token）
 $corner-marks: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M1 21V1h20M79 1h20v20M99 79v20H79M21 99H1V79' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E";
 
@@ -232,6 +249,12 @@ $corner-marks: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
   outline-offset: 2px;
 }
 
+// 提示要吃的子：外圈改虛線
+.point--hint .piece {
+  outline: 3px dashed var(--color-cinnabar);
+  outline-offset: 2px;
+}
+
 // ── 棋譜（彈窗內，紙底） ──
 .history {
   display: flex;
@@ -267,71 +290,4 @@ $corner-marks: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
   margin: 0;
   font-size: 13px;
   color: var(--color-wood-hi);
-}
-
-// ── 殘局題目清單（彈窗內，紙底） ──
-.puzzle-group {
-  margin-bottom: 16px;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 15px;
-    font-weight: 700;
-  }
-}
-
-.puzzle-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--control-h), 1fr));
-  gap: 6px;
-}
-
-.puzzle-item {
-  @include sand-raised;
-  height: var(--control-h);
-  color: var(--color-ink);
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  @include focus-ring(var(--color-ink));
-
-  &:hover {
-    background: var(--color-sand-hover);
-  }
-}
-
-// 已過關：木色底、粉筆白字
-.puzzle-item--solved {
-  @include raised(var(--color-wood-hi), var(--color-sand-lo), var(--color-wood));
-  color: var(--color-chalk);
-
-  &:hover {
-    background: var(--color-wood-hi);
-  }
-}
-
-// 目前這一題：格子裡面一圈內框（字的顏色），和畫在格子外面的鍵盤焦點框分得開
-.puzzle-item--current {
-  position: relative;
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 5px;
-    border: 2px solid currentColor;
-    pointer-events: none;
-  }
-}
-
-.puzzle-credit {
-  margin: 8px 0 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--color-wood-hi);
-
-  a {
-    color: inherit;
-    text-decoration: underline;
-  }
 }

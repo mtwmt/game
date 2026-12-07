@@ -40,11 +40,14 @@ export class Modal {
   showCloseButton = input<boolean>(true);
   closeOnBackdrop = input<boolean>(true);
   hasFooter = input<boolean>(false);
+  /** 關閉彈窗後優先將焦點還給此元素（例如自動打開彈窗時指定回到特定按鈕）；未設或不可聚焦時退回開啟前焦點 */
+  returnFocus = input<HTMLElement | null>(null);
 
   close = output<void>();
 
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private returnFocusTo: HTMLElement | null = null;
+  private wasOpen = false;
   /**
    * 同一個事件連鎖裡已送出 close（例如 Esc 接著 cancel）：只送一次，下一個 macrotask 就重設
    * 不綁在「dialog 重新打開」：父元件收到 close 沒關時，之後的 Esc、關閉鈕、點遮罩都還能再送
@@ -59,15 +62,20 @@ export class Modal {
     afterRenderEffect(() => {
       const dialog = this.dialog()?.nativeElement;
       if (dialog) {
+        this.wasOpen = true;
         if (!dialog.open) {
           this.returnFocusTo ??= document.activeElement as HTMLElement | null;
           showModal(dialog);
         }
         const target = dialog.querySelector<HTMLElement>('.modal-close') ?? dialog;
         if (!dialog.contains(document.activeElement)) target.focus();
-      } else if (this.returnFocusTo) {
-        this.returnFocusTo.focus();
+      } else if (this.wasOpen) {
+        this.wasOpen = false;
+        const preferred = this.returnFocus();
+        const fallback = this.returnFocusTo;
         this.returnFocusTo = null;
+        const target = canRestoreFocus(preferred) ? preferred : canRestoreFocus(fallback) ? fallback : null;
+        target?.focus();
       }
     });
   }
@@ -172,4 +180,8 @@ function showModal(dialog: HTMLDialogElement): void {
   } else {
     dialog.setAttribute('open', '');
   }
+}
+
+function canRestoreFocus(el: HTMLElement | null | undefined): el is HTMLElement {
+  return !!el && el.isConnected && !(el as HTMLButtonElement).disabled;
 }

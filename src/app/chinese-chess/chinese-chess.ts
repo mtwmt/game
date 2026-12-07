@@ -11,6 +11,7 @@ import {
   signal,
   computed,
   inject,
+  viewChild,
 } from '@angular/core';
 import { GameHeader, GameRule } from '../shared/components/game-header/game-header';
 import { Icon } from '../shared/components/icon/icon';
@@ -31,13 +32,18 @@ import { GAME_CONSTANTS } from './utils/chinese-chess-config';
 import { CHINESE_NUMERALS, moveNotation, pieceSymbol } from './utils/chinese-chess-notation';
 import { EndgamePuzzle } from './endgame/endgame.interface';
 import {
+  EndgameThemeFilter,
   boardFromFen,
+  buildThemeFilterOptions,
   fromIccs,
   loadEndgameProgress,
+  matchesThemeFilter,
   nextMoves,
   saveEndgameProgress,
+  themeFilterLabel,
   toIccs,
 } from './endgame/endgame-utils';
+import { EndgamePuzzleList, PuzzleListGroup } from './endgame/puzzle-list/puzzle-list';
 import { debugLog } from './utils/debug-log';
 
 type GameMode = 'pvp' | 'ai' | 'endgame';
@@ -51,7 +57,7 @@ const MODES: readonly { value: GameMode; label: string }[] = [
   { value: 'endgame', label: '殘局' },
 ];
 
-/** 電腦難度：開局時在訊息列按一下換下一個 */
+/** 電腦難度：在訊息列按一下換下一個 */
 const DIFFICULTIES: readonly { value: AIDifficulty; label: string }[] = [
   { value: 'easy', label: '簡單' },
   { value: 'medium', label: '中等' },
@@ -172,9 +178,17 @@ interface SavedGame {
   flipped: boolean;
 }
 
-/** 訊息列右側的按鈕：再來一局、開局時選難度與換邊、殘局的提示與重來、殘局過關後的下一題、題庫載入失敗時重試（重試仍失敗變成重新整理） */
-type MessageAction = 'restart' | 'side' | 'puzzle' | 'next' | 'retry' | null;
+/** 訊息列右側的按鈕：再來一局、開局時選難度與換邊、對電腦局中的難度、殘局的提示與重來、殘局過關後的下一題、題庫載入失敗時重試（重試仍失敗變成重新整理） */
+type MessageAction = 'restart' | 'side' | 'level' | 'puzzle' | 'next' | 'retry' | null;
 type MessageTone = 'normal' | 'danger' | 'success';
+
+interface Message {
+  text: string;
+  tone: MessageTone;
+  action: MessageAction;
+  /** 可見文字已經寫出輪到誰，螢幕閱讀器不用再唸一次回合 */
+  showsTurn?: boolean;
+}
 
 function oppositeColor(color: PlayerColor): PlayerColor {
   return color === PlayerColor.RED ? PlayerColor.BLACK : PlayerColor.RED;
@@ -202,13 +216,15 @@ interface PointView {
   target: boolean;
   /** 可以吃的子 */
   capture: boolean;
+  /** 殘局提示的落點 */
+  hint: boolean;
   /** 上一步的起點或終點 */
   lastMove: boolean;
 }
 
 @Component({
   selector: 'app-chinese-chess',
-  imports: [GameHeader, GridNav, Icon, Modal],
+  imports: [EndgamePuzzleList, GameHeader, GridNav, Icon, Modal],
   templateUrl: './chinese-chess.html',
   styleUrl: './chinese-chess.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -275,46 +291,85 @@ export class ChineseChess implements OnInit, OnDestroy {
   private puzzleLoadAttempt = 0;
   private readonly puzzleIndex = signal(0);
   protected readonly puzzle = computed(() => this.puzzles()?.[this.puzzleIndex()] ?? null);
+  /** 題目清單的主題篩選（只存在記憶體，不寫 localStorage） */
+  protected readonly themeFilter = signal<EndgameThemeFilter>('all');
+  protected readonly themeFilters = computed(() => buildThemeFilterOptions(this.puzzles() ?? []));
+  /** 目前篩選範圍內的題目索引（照題庫原順序） */
+  private readonly filteredIndices = computed<readonly number[]>(() => {
+    const all = this.puzzles() ?? [];
+    const filter = this.themeFilter();
+    const indices: number[] = [];
+    all.forEach((puzzle, index) => {
+      if (matchesThemeFilter(puzzle.theme, filter)) indices.push(index);
+    });
+    return indices;
+  });
+  /** 目前題目在篩選範圍裡的位置（0 起算）；不在範圍內時為 -1 */
+  private readonly filteredPosition = computed(() => this.filteredIndices().indexOf(this.puzzleIndex()));
+  protected readonly filteredTotalCount = computed(() => this.filteredIndices().length);
+  protected readonly filteredSolvedCount = computed(() => {
+    const solved = new Set(this.solvedIds());
+    const all = this.puzzles() ?? [];
+    return this.filteredIndices().filter((index) => solved.has(all[index].id)).length;
+  });
   /** 這一題已經走過的著法（ICCS），用來在解法樹裡找下一步 */
   private readonly played = signal<readonly string[]>([]);
   private readonly solvedIds = signal<readonly string[]>([]);
   /** 對方應著中、或走錯等待退回時，暫時不能操作 */
   private readonly endgameBusy = signal(false);
-  /** 殘局的提示、對錯回饋；玩家下一個動作就清掉 */
-  private readonly endgameNote = signal<{ text: string; tone: MessageTone } | null>(null);
+  /** 殘局的提示、對錯回饋；玩家下一個動作就清掉。hint 是提示的落點，跟著訊息一起消失 */
+  private readonly endgameNote = signal<{ text: string; tone: MessageTone; hint?: Position } | null>(null);
   private endgameTimer?: ReturnType<typeof setTimeout>;
   protected readonly isPuzzleListOpen = signal(false);
+  private readonly puzzleBtn = viewChild<ElementRef<HTMLButtonElement>>('puzzleBtn');
+  protected readonly puzzleBtnEl = computed(() => this.puzzleBtn()?.nativeElement ?? null);
+  /** 從其他玩法切進殘局時等待自動開啟題目清單；載入失敗或切走時清除 */
+  private pendingAutoOpenPuzzleList = false;
   /** 進殘局前的對局 */
   private readonly savedGame = signal<SavedGame | null>(null);
 
   protected readonly puzzleCountText = computed(() => {
-    const total = this.puzzles()?.length ?? 0;
-    return total ? `${this.puzzleIndex() + 1}/${total}` : '…';
+    if (!this.puzzles()) return '…';
+    const total = this.filteredIndices().length;
+    const pos = this.filteredPosition();
+    if (!total || pos < 0) return '…';
+    return `${pos + 1}/${total}`;
   });
   protected readonly puzzleButtonLabel = computed(() => {
-    const total = this.puzzles()?.length ?? 0;
-    return total ? `選題，第 ${this.puzzleIndex() + 1} 題，共 ${total} 題` : '選題';
+    if (!this.puzzles()) return '選題';
+    const total = this.filteredIndices().length;
+    const pos = this.filteredPosition();
+    if (!total || pos < 0) return '選題';
+    const filter = this.themeFilter();
+    if (filter === 'all') return `選題，第 ${pos + 1} 題，共 ${total} 題`;
+    return `選題，${themeFilterLabel(filter)}，第 ${pos + 1} 題，共 ${total} 題`;
   });
-  protected readonly hasPrevPuzzle = computed(() => !!this.puzzles() && this.puzzleIndex() > 0);
-  protected readonly hasNextPuzzle = computed(() => this.puzzleIndex() < (this.puzzles()?.length ?? 0) - 1);
-  protected readonly solvedCount = computed(() => this.solvedIds().length);
+  protected readonly hasPrevPuzzle = computed(() => this.filteredPosition() > 0);
+  protected readonly hasNextPuzzle = computed(() => {
+    const pos = this.filteredPosition();
+    return pos >= 0 && pos < this.filteredIndices().length - 1;
+  });
 
-  /** 題目清單：依限制手數分組，標出已過關與目前這一題 */
-  protected readonly puzzleGroups = computed(() => {
+  /** 題目清單：依目前主題篩選，再依限制手數分組，標出已過關與目前這一題（沒有題目的組不建立） */
+  protected readonly puzzleGroups = computed<readonly PuzzleListGroup[]>(() => {
+    const all = this.puzzles() ?? [];
     const solved = new Set(this.solvedIds());
     const current = this.puzzleIndex();
-    const groups: { label: string; items: { index: number; solved: boolean; current: boolean; label: string }[] }[] = [];
-    (this.puzzles() ?? []).forEach((puzzle, index) => {
+    const groups: { label: string; items: { index: number; number: number; solved: boolean; current: boolean; label: string }[] }[] = [];
+    this.filteredIndices().forEach((index, pos) => {
+      const puzzle = all[index];
       const label = ENDGAME_GROUP_LABELS[puzzle.moves] ?? `${puzzle.moves} 步殺`;
       let group = groups[groups.length - 1];
       if (!group || group.label !== label) groups.push((group = { label, items: [] }));
       const isSolved = solved.has(puzzle.id);
       const first = puzzleFirst(puzzle) === PlayerColor.RED ? '紅先' : '黑先';
+      const displayNumber = pos + 1;
       group.items.push({
         index,
+        number: displayNumber,
         solved: isSolved,
         current: index === current,
-        label: `第 ${index + 1} 題，${puzzle.theme}，${first}，${puzzle.level}${isSolved ? '，已過關' : ''}`,
+        label: `第 ${displayNumber} 題，${puzzle.theme}，${first}，${puzzle.level}${isSolved ? '，已過關' : ''}`,
       });
     });
     return groups;
@@ -339,8 +394,9 @@ export class ChineseChess implements OnInit, OnDestroy {
     return !this.isVsAI() || this.currentPlayer() === this.playerColor();
   }); // 玩家是否可以點擊棋盤 (非 AI 回合、殘局輪到玩家)
 
-  /** 雙人退一步；對電腦退回玩家上一步之前（連同電腦的回應） */
+  /** 雙人退一步；對電腦退回玩家上一步之前（連同電腦的回應）。分出勝負後不能悔棋，要再下就「再來一局」 */
   protected readonly canUndo = computed(() => {
+    if (this.gameOver()) return false;
     const snapshots = this.snapshots();
     if (!this.isVsAI()) return snapshots.length > 0;
     return snapshots.some((snap) => snap.currentPlayer === this.playerColor());
@@ -379,7 +435,9 @@ export class ChineseChess implements OnInit, OnDestroy {
     const state = this.gameState();
     const selected = state.selectedPiece;
     const last = this.lastMove();
-    const isTarget = (x: number, y: number) => state.validMoves.some((m) => m.x === x && m.y === y);
+    // 提示中只標答案那一步，其他合法落點不亮（仍然可以走）
+    const hint = this.endgameNote()?.hint;
+    const isTarget = (x: number, y: number) => !hint && state.validMoves.some((m) => m.x === x && m.y === y);
     const isLast = (x: number, y: number) =>
       !!last && ((last.from.x === x && last.from.y === y) || (last.to.x === x && last.to.y === y));
 
@@ -399,6 +457,7 @@ export class ChineseChess implements OnInit, OnDestroy {
           selected: !!piece && piece === selected,
           target: target && !piece,
           capture: target && !!piece,
+          hint: hint?.x === x && hint.y === y,
           lastMove: isLast(x, y),
         };
       })
@@ -408,7 +467,7 @@ export class ChineseChess implements OnInit, OnDestroy {
   });
 
   /** 訊息列：結束、電腦思考、操作回饋、將軍、上一步，依序優先 */
-  protected readonly message = computed<{ text: string; tone: MessageTone; action: MessageAction }>(() => {
+  protected readonly message = computed<Message>(() => {
     const state = this.gameState();
     const { status } = state;
     if (this.mode() === 'endgame') return this.endgameMessage(state);
@@ -418,21 +477,26 @@ export class ChineseChess implements OnInit, OnDestroy {
       const lost = state.isVsAI && status.winner === this.aiColor();
       return { text: `${side}勝${status.winReason ? '：' + status.winReason : ''}`, tone: lost ? 'danger' : 'success', action: 'restart' };
     }
-    if (state.aiState.isThinking) return { text: '電腦思考中…', tone: 'normal', action: null };
-    if (this.feedback()) return { text: this.feedback(), tone: 'normal', action: null };
+    // 對電腦時難度一直看得到；玩家還沒走第一步時，旁邊多一顆換邊
+    const canSwitchSide = state.isVsAI && !this.snapshots().some((snap) => snap.currentPlayer === this.playerColor());
+    const action: MessageAction = !state.isVsAI ? null : canSwitchSide ? 'side' : 'level';
+    if (state.aiState.isThinking) return { text: '電腦思考中…', tone: 'normal', action };
+    // 回饋文字較長：開局兩顆鈕時 320 寬放不下，這時只留難度鈕
+    if (this.feedback()) return { text: this.feedback(), tone: 'normal', action: state.isVsAI ? 'level' : null };
+    const side = state.currentPlayer === PlayerColor.RED ? '紅方' : '黑方';
     if (status.isInCheck || status.isSelfInCheck) {
       const humanInCheck = state.isVsAI && state.currentPlayer === this.playerColor();
-      return { text: humanInCheck ? '被將軍了，要先解將。' : '將軍！', tone: 'danger', action: null };
+      return { text: humanInCheck ? '被將軍了，要先解將。' : `${side}被將軍！`, tone: 'danger', action };
     }
     const history = state.moveHistory;
-    // 對電腦、玩家還沒走第一步時，可以換邊
-    const canSwitchSide = state.isVsAI && !this.snapshots().some((snap) => snap.currentPlayer === this.playerColor());
     if (history.length === 0) {
       const text = state.isVsAI ? '你執紅先走。' : '紅方先走，點棋子再點落點。';
-      return { text, tone: 'normal', action: canSwitchSide ? 'side' : null };
+      return { text, tone: 'normal', action };
     }
-    const last = `上一步：${history[history.length - 1]}`;
-    return { text: canSwitchSide ? `電腦先走，${last}` : last, tone: 'normal', action: canSwitchSide ? 'side' : null };
+    const turn = state.isVsAI && state.currentPlayer === this.playerColor() ? '你' : side;
+    // 執黑開局右側有兩顆鈕，320 寬的文字欄放不下「上一步：…」（會變三行），改寫「電腦：…」
+    const last = canSwitchSide ? '電腦：' : '上一步：';
+    return { text: `輪到${turn}，${last}${history[history.length - 1]}`, tone: 'normal', action, showsTurn: true };
   });
 
   /** 棋譜：每回合一列，紅方一步、黑方一步 */
@@ -458,9 +522,9 @@ export class ChineseChess implements OnInit, OnDestroy {
       '馬走日字且不能蹩腿',
       '象/相走田字且不能過河',
       '車走直線，砲隔子吃棋',
-      '對電腦時，開局可以在訊息列換難度，或按「改執黑」換邊；執黑時電腦先走',
-      '悔棋：雙人退一步；對電腦退回你上一步之前',
-      '殘局：在限定步數內將死對方（讓對方無棋可走也算）；不在解法裡的棋會退回，可以按「提示」看下一步，棋盤上會選好該走的那顆棋',
+      '對電腦時，訊息列的「難度」隨時可以換；開局可以按「改執黑」換邊，執黑時電腦先走',
+      '悔棋：雙人退一步；對電腦退回你上一步之前。分出勝負後不能悔棋',
+      '殘局：在限定步數內將死對方（讓對方無棋可走也算）；不在解法裡的棋會退回，可以按「提示」看下一步，棋盤上會選好該走的那顆棋、標出落點',
       '殘局題目取自 CCPD 實戰棋譜（Yu-Han Tseng、Bo-Nian Chen，2026，CC BY 4.0 授權），必勝解法由 xiangqi-coach 整理驗證（MIT 授權）；本站改為繁體並重新排序',
       '記譜：紅方用中文數字，黑方用阿拉伯數字；同一路有兩顆同樣的棋時用「前」「後」區分（三顆用前、中、後）',
       '鍵盤：方向鍵移動，Enter 選子、落子',
@@ -882,6 +946,7 @@ export class ChineseChess implements OnInit, OnDestroy {
     to: Position,
     currentState: GameState
   ): void {
+    if (result.status.gameOver && this.mode() !== 'endgame') this.focusRestartIfLost();
     // 清除選擇狀態
     this.clearPieceSelections(currentState);
     this.lastMove.set({ from, to });
@@ -904,6 +969,7 @@ export class ChineseChess implements OnInit, OnDestroy {
     const currentState = this.gameState();
     debugLog('AI投降，遊戲結束');
 
+    this.focusRestartIfLost();
     // 更新遊戲狀態，AI投降，紅方（玩家）獲勝
     this.gameState.set({
       ...currentState,
@@ -953,9 +1019,12 @@ export class ChineseChess implements OnInit, OnDestroy {
     if (next === 'endgame') {
       this.saveCurrentGame();
       this.mode.set(next);
+      this.pendingAutoOpenPuzzleList = true;
       this.enterEndgame();
       return;
     }
+    this.pendingAutoOpenPuzzleList = false;
+    this.isPuzzleListOpen.set(false);
     this.mode.set(next);
     if (previous === 'endgame') {
       this.restoreSavedGame(next === 'ai');
@@ -964,7 +1033,7 @@ export class ChineseChess implements OnInit, OnDestroy {
     }
   }
 
-  /** 開局時在訊息列按一下，換下一個難度 */
+  /** 在訊息列按一下，換下一個難度 */
   protected cycleDifficulty(): void {
     const index = DIFFICULTIES.findIndex((d) => d.value === this.aiDifficulty());
     this.setAIDifficulty(DIFFICULTIES[(index + 1) % DIFFICULTIES.length].value);
@@ -1031,6 +1100,7 @@ export class ChineseChess implements OnInit, OnDestroy {
 
     if (this.puzzles()) {
       this.loadPuzzle(this.puzzleIndex());
+      this.maybeAutoOpenPuzzleList();
       return;
     }
     this.startLoadingPuzzles();
@@ -1074,6 +1144,7 @@ export class ChineseChess implements OnInit, OnDestroy {
     this.puzzlesOffline.set(false);
 
     if (this.mode() !== 'endgame') return; // 載入期間切走了就不擺
+    if (this.maybeAutoOpenPuzzleList()) return;
     if (refocus) {
       afterNextRender(() => host.querySelector<HTMLElement>('.message-actions .btn')?.focus(), {
         injector: this.injector,
@@ -1088,6 +1159,7 @@ export class ChineseChess implements OnInit, OnDestroy {
   private onPuzzlesFailed(attempt: number, error: unknown): void {
     console.error('殘局題庫載入失敗:', error);
     if (attempt !== this.puzzleLoadAttempt || this.puzzles()) return; // 晚到的舊失敗，或另一次已經載入成功
+    this.pendingAutoOpenPuzzleList = false;
     this.puzzlesLoading.set(false);
     if (this.isOnline()) {
       this.puzzlesOffline.set(false);
@@ -1149,13 +1221,50 @@ export class ChineseChess implements OnInit, OnDestroy {
   protected prevPuzzle(): void {
     if (!this.hasPrevPuzzle()) return;
     this.keepFocusOnBoard();
-    this.loadPuzzle(this.puzzleIndex() - 1);
+    this.loadPuzzle(this.filteredIndices()[this.filteredPosition() - 1]);
   }
 
   protected nextPuzzle(): void {
     if (!this.hasNextPuzzle()) return;
     this.keepFocusOnBoard();
-    this.loadPuzzle(this.puzzleIndex() + 1);
+    this.loadPuzzle(this.filteredIndices()[this.filteredPosition() + 1]);
+  }
+
+  /** 切換題目清單的主題篩選；0 題主題不切換，目前這題不在新範圍時改擺新範圍的第一題未過關（都過關就第一題） */
+  protected selectThemeFilter(filter: EndgameThemeFilter): void {
+    if (this.themeFilter() === filter) return;
+    const option = this.themeFilters().find((o) => o.value === filter);
+    if (!option || option.count === 0) return;
+    this.themeFilter.set(filter);
+    const indices = this.filteredIndices();
+    if (!indices.includes(this.puzzleIndex())) {
+      const all = this.puzzles() ?? [];
+      const solved = new Set(this.solvedIds());
+      const target = indices.find((index) => !solved.has(all[index].id)) ?? indices[0];
+      this.loadPuzzle(target);
+    }
+    if (this.isPuzzleListOpen()) this.scrollCurrentPuzzleIntoView();
+  }
+
+  /**
+   * 電腦分出勝負之前呼叫：焦點所在的「難度」鈕會消失、「悔棋」會停用，焦點掉到 body 時交給「再來一局」。
+   * 棋盤上的焦點由 GridNav 的 gridExit 處理
+   */
+  private focusRestartIfLost(): void {
+    const host = this.host.nativeElement;
+    const doc = host.ownerDocument;
+    const pressed = doc.activeElement;
+    if (!(pressed instanceof HTMLButtonElement) || !host.contains(pressed) || pressed.closest('.board')) return;
+    afterNextRender(
+      () => {
+        const active = doc.activeElement;
+        const gone = !pressed.isConnected || pressed.disabled;
+        if (!active || active === doc.body || (active === pressed && gone)) {
+          host.querySelector<HTMLElement>('.message-actions .btn')?.focus();
+        }
+      },
+      { injector: this.injector }
+    );
   }
 
   /**
@@ -1179,12 +1288,42 @@ export class ChineseChess implements OnInit, OnDestroy {
     );
   }
 
+  /** 從其他玩法切進殘局後自動打開題目清單；若畫面上已有其他彈窗（例如規則）或已離開殘局就略過 */
+  private maybeAutoOpenPuzzleList(): boolean {
+    if (!this.pendingAutoOpenPuzzleList) return false;
+    this.pendingAutoOpenPuzzleList = false;
+    if (this.mode() !== 'endgame' || !this.puzzles()) return false;
+    if (this.host.nativeElement.ownerDocument.querySelector('dialog[open]')) return false;
+    this.openPuzzleList();
+    return true;
+  }
+
   /** 打開題目清單，捲到目前這一題：放在可視範圍中間，前後的題目也看得到，不會貼在上下緣（清單頭尾的題目捲不到中間，以邊距為準） */
   protected openPuzzleList(): void {
     if (!this.puzzles()) return;
     this.isPuzzleListOpen.set(true);
+    this.scrollCurrentPuzzleIntoView();
+  }
+
+  /** 將目前這一題捲到彈窗可視範圍中間（扣掉頂端固定篩選列高度，避免被篩選列遮住） */
+  private scrollCurrentPuzzleIntoView(): void {
     afterNextRender(
-      () => this.host.nativeElement.querySelector('.puzzle-item--current')?.scrollIntoView({ block: 'center' }),
+      () => {
+        const current = this.host.nativeElement.querySelector<HTMLElement>('.puzzle-item--current');
+        if (!current) return;
+        current.scrollIntoView({ block: 'center' });
+        const body = current.closest<HTMLElement>('.modal-body');
+        const filters = body?.querySelector<HTMLElement>('.puzzle-filters');
+        if (!body || !filters || body.clientHeight <= 0 || filters.offsetHeight <= 0) return;
+        const bodyRect = body.getBoundingClientRect();
+        const filtersRect = filters.getBoundingClientRect();
+        const curRect = current.getBoundingClientRect();
+        const stickyHeight = Math.max(0, filtersRect.bottom - bodyRect.top);
+        const visibleHeight = body.clientHeight - stickyHeight;
+        const targetTop = stickyHeight + Math.max(8, (visibleHeight - curRect.height) / 2);
+        const delta = curRect.top - bodyRect.top - targetTop;
+        body.scrollTop = Math.max(0, body.scrollTop + delta);
+      },
       { injector: this.injector }
     );
   }
@@ -1199,7 +1338,7 @@ export class ChineseChess implements OnInit, OnDestroy {
   }
 
   /** 殘局的訊息列：載入失敗、過關、對錯回饋與提示、題目目標 */
-  private endgameMessage(state: GameState): { text: string; tone: MessageTone; action: MessageAction } {
+  private endgameMessage(state: GameState): Message {
     const puzzle = this.puzzle();
     if (!puzzle) {
       const failed = this.puzzleLoadFailures() > 0 || this.puzzlesOffline();
@@ -1220,7 +1359,7 @@ export class ChineseChess implements OnInit, OnDestroy {
     const side = first === PlayerColor.RED ? '紅先' : '黑先';
     // 走過之後寫剩下幾步，不再回到總手數（數字前後是不換行空格，數字和「步」不會被拆到兩行）
     const goal = this.played().length ? `還剩 ${this.movesLeft(puzzle)} 步` : `${puzzle.moves} 步內取勝`;
-    return { text: `${side}，${goal}`, tone: 'normal', action: 'puzzle' };
+    return { text: `${puzzle.theme}殺：${side}，${goal}`, tone: 'normal', action: 'puzzle' };
   }
 
   /** 玩家還剩幾步（對方應著不算） */
@@ -1294,7 +1433,7 @@ export class ChineseChess implements OnInit, OnDestroy {
     saveEndgameProgress({ solved: [...this.solvedIds()], current: puzzle.id });
   }
 
-  /** 提示：選好解法的下一步那顆棋（顯示落點），訊息列寫出記譜；有多個必勝著法時挑最快取勝的 */
+  /** 提示：選好解法的下一步那顆棋、只標出該走到的那一點，訊息列寫出記譜；有多個必勝著法時挑最快取勝的 */
   protected showEndgameHint(): void {
     const puzzle = this.puzzle();
     if (!puzzle || !this.canInteract() || this.gameOver()) return;
@@ -1307,6 +1446,6 @@ export class ChineseChess implements OnInit, OnDestroy {
     const notation = moveNotation(board, from, to);
     this.feedback.set('');
     this.selectPiece(piece);
-    this.endgameNote.set({ text: `提示：${notation}`, tone: 'normal' });
+    this.endgameNote.set({ text: `提示：${notation}`, tone: 'normal', hint: to });
   }
 }

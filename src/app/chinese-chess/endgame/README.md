@@ -76,7 +76,7 @@ npm test
 
 ## 標示的位置
 
-- 題目清單彈窗的頁尾（`chinese-chess.html`）：CCPD（含 CC BY 4.0 連結）與 xiangqi-coach（「MIT 授權」連到下面的授權檔）
+- 題目清單彈窗的頁尾（`endgame/puzzle-list/puzzle-list.html`；從其他玩法切進殘局自動打開，或按操作列「選題」打開，關閉後焦點回到選題鈕）：CCPD（含 CC BY 4.0 連結）與 xiangqi-coach（「MIT 授權」連到下面的授權檔）
 - 網站上的授權檔 `public/licenses/endgame-puzzles.txt`（部署後在網站根目錄的 `licenses/endgame-puzzles.txt`）：本檔的 CCPD 署名、版權行、CC BY 4.0 連結、修改說明，以及 xiangqi-coach 的兩行版權聲明與 MIT 全文，純文字。建置時註解會被拿掉、本檔不會部署，MIT 要求的版權聲明與許可文字靠它跟著網站出去
 - 規則彈窗（`chinese-chess.ts` 的 `gameRules`）
 - `endgame-puzzles.ts` 開頭的註解
@@ -86,6 +86,6 @@ npm test
 
 ## 授權範圍
 
-上面的標示只針對題庫資料（`endgame-puzzles.ts`）。同資料夾的 `endgame-utils.ts`、`endgame.interface.ts` 與各個測試是本站自己寫的程式，不是改編自上述來源。
+上面的標示只針對題庫資料（`endgame-puzzles.ts`）。同資料夾的 `endgame-utils.ts`、`endgame.interface.ts`、`puzzle-list/` 與各個測試是本站自己寫的程式，不是改編自上述來源。
 
 原作者與 xiangqi-coach 的作者並未為本站或這份改編背書。

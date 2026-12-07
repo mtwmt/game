@@ -54,7 +54,10 @@
   @include well;
   max-height: 70dvh;
   overflow-y: auto;
-  padding: 16px;
+  scroll-padding-top: var(--modal-scroll-pad-top, 0px);
+  // 投影進來的內容要貼齊捲動區邊緣時（例如固定在頂端的篩選列）用同一個變數抵銷
+  --modal-body-pad: 16px;
+  padding: var(--modal-body-pad);
   background: var(--color-paper);
   color: var(--color-ink);
   font-size: 15px;

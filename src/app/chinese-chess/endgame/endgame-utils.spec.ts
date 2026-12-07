@@ -2,10 +2,13 @@ import { PieceType, PlayerColor, Position } from '../chinese-chess-piece.interfa
 import { ENDGAME_PUZZLES } from './endgame-puzzles';
 import {
   boardFromFen,
+  buildThemeFilterOptions,
   fromIccs,
   loadEndgameProgress,
+  matchesThemeFilter,
   nextMoves,
   saveEndgameProgress,
+  themeFilterLabel,
   toIccs,
 } from './endgame-utils';
 
@@ -201,5 +204,44 @@ describe('殘局進度讀寫', () => {
     expect(() => saveEndgameProgress({ solved: ['puzzle-1'], current: null })).not.toThrow();
     expect(getItem).toHaveBeenCalledWith(STORAGE_KEY);
     expect(setItem).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('殘局主題篩選工具', () => {
+  it('從真實題庫計算各主題題數，不寫死', () => {
+    expect(buildThemeFilterOptions(ENDGAME_PUZZLES)).toEqual([
+      { value: 'all', label: '全部', count: 75 },
+      { value: '車馬', label: '車馬', count: 35 },
+      { value: '馬炮', label: '馬炮', count: 21 },
+      { value: '車炮', label: '車炮', count: 10 },
+      { value: 'other', label: '其他', count: 9 },
+    ]);
+  });
+
+  it('自訂題庫時題數依資料動態計算', () => {
+    const sample = [{ theme: '車馬' }, { theme: '車馬' }, { theme: '雙炮' }, { theme: '馬兵' }];
+    expect(buildThemeFilterOptions(sample)).toEqual([
+      { value: 'all', label: '全部', count: 4 },
+      { value: '車馬', label: '車馬', count: 2 },
+      { value: '馬炮', label: '馬炮', count: 0 },
+      { value: '車炮', label: '車炮', count: 0 },
+      { value: 'other', label: '其他', count: 2 },
+    ]);
+  });
+
+  it('matchesThemeFilter 與 themeFilterLabel 正確對應', () => {
+    expect(matchesThemeFilter('車馬', 'all')).toBe(true);
+    expect(matchesThemeFilter('雙炮', 'all')).toBe(true);
+    expect(matchesThemeFilter('車馬', '車馬')).toBe(true);
+    expect(matchesThemeFilter('馬炮', '車馬')).toBe(false);
+    expect(matchesThemeFilter('車兵', 'other')).toBe(true);
+    expect(matchesThemeFilter('炮兵', 'other')).toBe(true);
+    expect(matchesThemeFilter('馬兵', 'other')).toBe(true);
+    expect(matchesThemeFilter('雙炮', 'other')).toBe(true);
+    expect(matchesThemeFilter('車炮', 'other')).toBe(false);
+
+    expect(themeFilterLabel('all')).toBe('全部');
+    expect(themeFilterLabel('other')).toBe('其他');
+    expect(themeFilterLabel('馬炮')).toBe('馬炮');
   });
 });

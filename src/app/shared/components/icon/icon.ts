@@ -15,6 +15,7 @@ export type IconName =
   | 'hint'
   | 'history'
   | 'undo'
+  | 'grid'
   | 'cup'
   | 'arrow-up'
   | 'arrow-down'
@@ -102,6 +103,14 @@ const ARROW_ROTATION: Partial<Record<IconName, number>> = {
           <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2.6 8a5.4 5.4 0 1 0 1.6-3.8" />
             <path d="M2.4 2.2v2.6H5M8 5v3.2l2.2 1.4" />
+          </g>
+        }
+        @case ('grid') {
+          <g fill="currentColor">
+            <rect x="2.2" y="2.2" width="4.6" height="4.6" />
+            <rect x="9.2" y="2.2" width="4.6" height="4.6" />
+            <rect x="2.2" y="9.2" width="4.6" height="4.6" />
+            <rect x="9.2" y="9.2" width="4.6" height="4.6" />
           </g>
         }
         @case ('cup') {

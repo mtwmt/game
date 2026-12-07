@@ -23,7 +23,7 @@
 
 - `src/app/app.ts` - 主應用程式元件
 - `src/app/app.routes.ts` - 延遲載入路由設定
-- `src/app/home/` - 首頁元件（遊戲卡片＋`game-thumb/` 縮圖、giscus 留言）
+- `src/app/home/` - 首頁元件（遊戲卡片＋`game-thumb/` 縮圖，卡片右側常駐 `play` 圖示表示可進入；giscus 留言）
 - `src/app/snake/` - 貪食蛇遊戲實作
 - `src/app/pet-match/` - 寵物連連看（`pet-icon/` 為自繪寵物圖示）
 - `src/app/minesweeper/` - 踩地雷遊戲
@@ -33,11 +33,11 @@
   - `utils/chinese-chess-config.ts` - XQWLight 原版評分表、難度設定
   - `chinese-chess-ai.service.ts` - AI 策略管理器
   - `utils/chinese-chess-notation.ts` - 中式記譜（紅方中文數字、黑方阿拉伯數字；同一路多顆同兵種用前／後，三顆用前／中／後）
-  - `endgame/` - 殘局模式：`endgame-puzzles.ts` 題庫（由 `scripts/endgame/convert-puzzles.py` 轉檔產生、動態 import；題目 CCPD（CC BY 4.0）、答案樹 xiangqi-coach（MIT），出處見該資料夾 README）、`endgame-utils.ts`（FEN、ICCS、解法樹、進度）
+  - `endgame/` - 殘局模式：`endgame-puzzles.ts` 題庫（由 `scripts/endgame/convert-puzzles.py` 轉檔產生、動態 import；題目 CCPD（CC BY 4.0）、答案樹 xiangqi-coach（MIT），出處見該資料夾 README）、`endgame-utils.ts`（FEN、ICCS、解法樹、主題篩選、進度）、`puzzle-list/`（題目清單彈窗獨立元件）
   - 測試：`chinese-chess.service.spec.ts`、`chinese-chess.spec.ts`、`utils/chinese-chess-notation.spec.ts`、`endgame/endgame-utils.spec.ts`、`endgame/endgame-puzzles.spec.ts`（在 `npm test` 裡重播 75 題全部 4232 條解法）
 - `src/app/shared/` - 共享程式
   - `components/game-header/` - 標題列（規則、贊助、首頁；GitHub Star 只在首頁：首頁傳 `[showHome]="false" [showStar]="true"`；贊助鈕每頁都有，木底蜂蜜斜面，窄的時候依標題列寬度用 `@container` 依序縮：首頁鈕只留圖示 →「請我喝杯咖啡」改「贊助」→ 只留杯子）
-  - `components/modal/` - 木框紙底彈窗（Esc 關閉、焦點管理）
+  - `components/modal/` - 木框紙底彈窗（Esc 關閉、焦點管理、選用 `returnFocus` 指定關閉後焦點目標）
   - `components/icon/` - 共用 SVG 圖示（取代 emoji）
   - `components/sponsor/` - 隨喜贊助：`sponsor-link.ts` 的 `SPONSOR_LINK` 是唯一一份網址、連結屬性與看得到的字（「請我喝杯咖啡」「贊助」；`aria-label` 以看得到的字開頭）；`<app-sponsor />` 是首頁的大贊助卡（遊戲列表與留言之間）；每頁標題列另有 `GameHeader` 的贊助鈕
   - `directives/grid-nav.ts` - 棋盤方向鍵導覽（roving tabindex）
@@ -58,6 +58,7 @@
 - 統一版面：`GameHeader` ＋ `.frame` 木框，框內依序為操作列、狀態列、固定高度的 `.message` 訊息列、`.well` 凹槽棋盤
 - 遊戲頁整頁不捲動：木框下面不放任何東西（贊助在標題列），頁尾只在首頁顯示（`app.scss` 的 `.shell:has(.frame)` 在遊戲頁隱藏頁尾）
 - 控制項只有一種高度 `--control-h`（36px）：按鈕、分段選擇、計數器、訊息列、標題列都用它，不要另做尺寸變體；遊戲本體（棋盤、貪食蛇方向鍵）除外
+- 遊戲只做直版，不另做橫版版面（手機橫放沿用同一套版面，`board-fit` 自動縮小格子）
 - 遊戲區域不能有捲軸：格子大小用 `shared/styles/_board-fit.scss` 的 `board-fit($rows, $max, $extra-y)`，同時受視窗寬、高限制
 - 共用全域 class（`src/styles.scss`）：`.btn`（`--primary`／`--secondary`；停用用 `disabled`，有焦點又要暫時停用時用 `aria-disabled="true"`，兩者共用同一套停用外觀，點擊由元件自己擋）、`.segmented`、`.status`／`.counter`、`.message`（`--danger`／`--success`）
 - 顏色只用 `@theme` token（ink、paper、sand、wood、cinnabar…），不要用 Tailwind 預設色（lime、cyan 等）或 emoji
@@ -115,9 +116,9 @@ protected readonly gameRules: GameRule = {
 
 - **貪食蛇 (Snake)**: 暫停/繼續、觸控控制、每吃 5 個加速、最高分；切到別的分頁或看規則時自動暫停，回來由玩家按繼續
 - **寵物連連看 (Pet Connect)**: 5 關、限時、重力補位、重排／提示次數、SVG 連線、最高分；切到別的分頁或看規則時倒數暫停，回來自動繼續
-- **踩地雷 (Minesweeper)**: 多難度（記住上次選擇）、計時、右鍵或 F 鍵插旗、點數字翻開周圍、各盤面最佳時間；切到別的分頁或看規則時計時暫停，回來自動繼續
-- **中國象棋 (Chinese Chess)**: 雙人、對電腦（開局時在訊息列換簡單／中等／困難、可執黑）或殘局，悔棋、SVG 棋盤、上一步標示、中式記譜（黑方阿拉伯數字；同一路多顆用前／中／後）棋譜彈窗；沒有計時，看規則不用暫停
-  - 殘局：75 題（一步殺 10、兩步殺 23、三步殺 42），限定步數內將死或困斃對方；對方照題庫解法應著，走錯退回，有提示、選題清單，進度存 localStorage `chess-endgame`
+- **踩地雷 (Minesweeper)**: 多難度（記住上次選擇）、計時、右鍵或 F 鍵插旗、點數字翻開周圍、各盤面最佳時間；手機專家盤面依螢幕計算、至少 11×12／23 雷；過關後第二顆鈕是「挑戰中級／專家」「回到初級」；切到別的分頁或看規則時計時暫停，回來自動繼續
+- **中國象棋 (Chinese Chess)**: 雙人、對電腦（訊息列的「難度」鈕隨時可換簡單／中等／困難、開局可改執黑）或殘局，悔棋（分出勝負後停用）、訊息列文字寫出輪到誰、殘局提示只標答案落點、SVG 棋盤、上一步標示、中式記譜（黑方阿拉伯數字；同一路多顆用前／中／後）棋譜彈窗；沒有計時，看規則不用暫停
+  - 殘局：75 題（一步殺 10、兩步殺 23、三步殺 42），限定步數內將死或困斃對方；對方照題庫解法應著，走錯退回，有提示、選題清單（操作列「選題」鈕帶 `grid` 格子圖示、操作列寬度 ≥ 320px 時顯示「選題」字樣（320px 窄螢幕只留圖示與題號），從雙人／電腦切進殘局時自動打開清單並捲到目前題，關閉後焦點回選題鈕；含全部／車馬／馬炮／車炮／其他主題篩選，篩選僅記在記憶體、不寫入 localStorage，上一題／下一題與題號跟隨篩選範圍）與訊息列主題顯示，進度存 localStorage `chess-endgame`
     - 進出殘局會保存原本的對局，回到雙人／電腦時擺回去
     - 題庫載入失敗時訊息列顯示錯誤，可以按「重試」；重試仍失敗改成「還是載入不了，請重新整理頁面。」＋「重新整理」（玩家按了才重新整理，不會自動重新整理）；重試中是同一顆按鈕標成 `aria-disabled`，焦點留在上面
     - 離線時的失敗不累計，顯示「目前離線，連上網路後再按重試。」＋「重試」，不給重新整理；顯示「重新整理」之後才斷線的，按下去也改回離線訊息與「重試」

@@ -7,13 +7,16 @@ import { Modal } from './modal.component';
   imports: [Modal],
   template: `
     <button type="button" class="opener" (click)="open.set(true)">開啟</button>
-    <app-modal [isOpen]="open()" title="測試彈窗" (close)="onClose()">
+    <button type="button" class="custom-return" [disabled]="disableCustom()">指定目標</button>
+    <app-modal [isOpen]="open()" title="測試彈窗" [returnFocus]="customReturn()" (close)="onClose()">
       <a href="#rule" class="inner-link">內文連結</a>
     </app-modal>
   `,
 })
 class ModalHost {
   readonly open = signal(false);
+  readonly customReturn = signal<HTMLElement | null>(null);
+  readonly disableCustom = signal(false);
   autoClose = true;
   closeCount = 0;
 
@@ -265,4 +268,26 @@ describe('Modal', () => {
     expect(dialog()!.hasAttribute('open')).toBe(true);
     expect(document.activeElement).toBe(closeButton());
   });
+
+  it('有指定 returnFocus 時關閉後焦點回到指定按鈕；初始關著或目標停用時不搶焦點', fakeAsync(() => {
+    const customBtn = el.querySelector<HTMLButtonElement>('.custom-return')!;
+    opener().focus();
+    host.customReturn.set(customBtn);
+    render();
+    // 彈窗未曾開啟時，更新 returnFocus 不會搶走焦點
+    expect(document.activeElement).toBe(opener());
+
+    openFromButton();
+    expect(document.activeElement).toBe(closeButton());
+    pressEscape(closeButton());
+    expect(document.activeElement).toBe(customBtn);
+
+    // 指定目標停用時退回原本開啟它的按鈕
+    tick();
+    host.disableCustom.set(true);
+    render();
+    openFromButton();
+    pressEscape(closeButton());
+    expect(document.activeElement).toBe(opener());
+  }));
 });

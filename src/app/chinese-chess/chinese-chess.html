@@ -34,6 +34,7 @@
           <app-icon name="arrow-left" />
         </button>
         <button
+          #puzzleBtn
           type="button"
           class="btn btn--secondary puzzle-btn"
           [attr.aria-label]="puzzleButtonLabel()"
@@ -41,7 +42,9 @@
           [disabled]="!puzzle()"
           (click)="openPuzzleList()"
         >
-          {{ puzzleCountText() }}
+          <app-icon name="grid" />
+          <span class="puzzle-btn-label" aria-hidden="true">選題</span>
+          <span class="btn-count" aria-hidden="true">{{ puzzleCountText() }}</span>
         </button>
         <button
           type="button"
@@ -95,15 +98,12 @@
           [class.turn-piece--over]="gameOver()"
           aria-hidden="true"
         ></span>
-        <span class="sr-only">{{ turnText() }}：</span>{{ message().text }}
+        @if (!message().showsTurn) {
+        <span class="sr-only">{{ turnText() }}：</span>
+        }{{ message().text }}
       </span>
-      @switch (message().action) {
-      @case ('restart') {
-      <span class="message-actions">
-        <button type="button" class="btn btn--primary" (click)="resetGame()">再來一局</button>
-      </span>
-      }
-      @case ('side') {
+      <!-- 難度鈕在開局與局中是同一顆，換邊鈕收起來時焦點留得住 -->
+      @if (message().action === 'side' || message().action === 'level') {
       <span class="message-actions">
         <button
           type="button"
@@ -112,11 +112,19 @@
           title="換難度"
           (click)="cycleDifficulty()"
         >
-          {{ difficultyLabel() }}
+          難度：{{ difficultyLabel() }}
         </button>
+        @if (message().action === 'side') {
         <button type="button" class="btn btn--secondary" (click)="switchSide()">
           {{ playerColor() === PlayerColor.RED ? '改執黑' : '改執紅' }}
         </button>
+        }
+      </span>
+      }
+      @switch (message().action) {
+      @case ('restart') {
+      <span class="message-actions">
+        <button type="button" class="btn btn--primary" (click)="resetGame()">再來一局</button>
       </span>
       }
       @case ('puzzle') {
@@ -176,6 +184,8 @@
             class="point"
             [class.point--target]="point.target"
             [class.point--capture]="point.capture"
+            [class.point--hint]="point.hint"
+            [attr.aria-description]="point.hint ? '提示的落點' : null"
             [class.point--last]="point.lastMove"
             [attr.aria-label]="point.label"
             [attr.aria-pressed]="point.piece ? point.selected : null"
@@ -233,48 +243,16 @@
   </app-modal>
 
   <!-- 殘局題目清單 -->
-  <app-modal
+  <app-endgame-puzzle-list
     [isOpen]="isPuzzleListOpen()"
-    title="殘局題目"
-    size="sm"
-    [hasFooter]="true"
+    [filters]="themeFilters()"
+    [activeFilter]="themeFilter()"
+    [groups]="puzzleGroups()"
+    [solvedCount]="filteredSolvedCount()"
+    [totalCount]="filteredTotalCount()"
+    [returnFocus]="puzzleBtnEl()"
+    (filterChange)="selectThemeFilter($event)"
+    (choose)="choosePuzzle($event)"
     (close)="closePuzzleList()"
-  >
-    @for (group of puzzleGroups(); track group.label) {
-    <section class="puzzle-group">
-      <h3>{{ group.label }}</h3>
-      <div class="puzzle-grid">
-        @for (item of group.items; track item.index) {
-        <button
-          type="button"
-          class="puzzle-item"
-          [class.puzzle-item--solved]="item.solved"
-          [class.puzzle-item--current]="item.current"
-          [attr.aria-label]="item.label"
-          [attr.aria-current]="item.current ? 'true' : null"
-          (click)="choosePuzzle(item.index)"
-        >
-          {{ item.index + 1 }}
-        </button>
-        }
-      </div>
-    </section>
-    }
-
-    <div slot="footer">
-      <p class="history-total">已過關 {{ solvedCount() }} 題（深色格子）</p>
-      <!-- 題目與解法分屬兩個來源、兩種授權，細節見 endgame/README.md；
-           MIT 要求附上版權聲明與許可全文，放在 public/licenses/endgame-puzzles.txt（相對路徑，跟著 <base href> 走） -->
-      <p class="puzzle-credit">
-        題目取自
-        <a href="https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset" target="_blank" rel="noopener">CCPD 實戰棋譜</a
-        >（Yu-Han Tseng、Bo-Nian Chen，2026，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
-          >CC BY 4.0</a
-        >）；必勝解法由
-        <a href="https://github.com/Amadeus-ddc/xiangqi-coach" target="_blank" rel="noopener">xiangqi-coach</a>
-        整理驗證（<a href="licenses/endgame-puzzles.txt" target="_blank" rel="noopener">MIT 授權</a
-        >）。本站改為繁體並重新排序。
-      </p>
-    </div>
-  </app-modal>
+  />
 </div>
