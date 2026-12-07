@@ -143,7 +143,7 @@ export class ChessValidation {
       for (let x = 0; x < 9; x++) {
         const piece = board[y][x];
         if (piece && piece.color === oppositeColor) {
-          const possibleMoves = PieceMovesManager.getPieceMoves(piece, board, false);
+          const possibleMoves = PieceMovesManager.getPieceMoves(piece, board);
           if (possibleMoves.some((move) => move.x === kingPos!.x && move.y === kingPos!.y)) {
             return true;
           }

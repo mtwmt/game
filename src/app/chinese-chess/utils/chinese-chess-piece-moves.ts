@@ -115,13 +115,9 @@ export class PieceMovesManager {
   /**
    * 獲取將帥的可能移動
    * 限制在宮殿內，每次只能移動一格（上下左右）
+   * 將帥照面、走完被將軍不在這裡判斷，由 ChessValidation.leavesOwnKingSafe 統一過濾
    */
-  static getKingMoves(
-    piece: ChessPiece,
-    board: (ChessPiece | null)[][],
-    checkKingFacing: boolean,
-    wouldMoveCreateKingFacing?: (piece: ChessPiece, move: Position, board: (ChessPiece | null)[][]) => boolean
-  ): Position[] {
+  static getKingMoves(piece: ChessPiece, board: (ChessPiece | null)[][]): Position[] {
     const { x, y } = piece.position;
     const kingMoves = this.ORTHOGONAL_DIRECTIONS.map((dir) => ({
       x: x + dir.dx,
@@ -134,11 +130,7 @@ export class PieceMovesManager {
       }
 
       const target = board[move.y][move.x];
-      if (target && target.color === piece.color) {
-        return false;
-      }
-
-      return !checkKingFacing || !wouldMoveCreateKingFacing?.(piece, move, board);
+      return !target || target.color !== piece.color;
     });
   }
 
@@ -288,15 +280,10 @@ export class PieceMovesManager {
    * 根據棋子類型獲取其可能移動
    * 統一的入口方法
    */
-  static getPieceMoves(
-    piece: ChessPiece,
-    board: (ChessPiece | null)[][],
-    checkKingFacing: boolean = true,
-    wouldMoveCreateKingFacing?: (piece: ChessPiece, move: Position, board: (ChessPiece | null)[][]) => boolean
-  ): Position[] {
+  static getPieceMoves(piece: ChessPiece, board: (ChessPiece | null)[][]): Position[] {
     switch (piece.type) {
       case PieceType.KING:
-        return this.getKingMoves(piece, board, checkKingFacing, wouldMoveCreateKingFacing);
+        return this.getKingMoves(piece, board);
       case PieceType.ADVISOR:
         return this.getAdvisorMoves(piece, board);
       case PieceType.ELEPHANT:

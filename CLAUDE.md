@@ -6,7 +6,7 @@
 
 - **啟動開發伺服器**: `ng serve` (可於 http://localhost:4200 存取)
 - **建置專案**: `ng build`
-- **執行測試**: `ng test`
+- **執行測試**: `npm test`（Jest；`npm run test:watch` 監看、`npm run test:coverage` 覆蓋率；`ng test` 已不能用）
 - **監看建置**: `ng build --watch --configuration development`
 - **啟動 SSR**: `node dist/game/server/server.mjs`
 
@@ -17,7 +17,7 @@
 - **前端**: Angular 與獨立元件、基於 signals 的狀態管理
 - **樣式**: TailwindCSS v4 + 全站共用「木作遊戲櫃」設計系統（規格見 `docs/design-system.md`）
 - **建置**: Angular CLI 搭配 esbuild
-- **測試**: Jasmine + Karma
+- **測試**: Jest + jest-preset-angular（jsdom；設定在 `jest.config.js`、`setup-jest.ts`；jsdom 沒有 `ResizeObserver`、`matchMedia`，需要時在測試裡自帶替身）
 
 ### 主要結構
 
@@ -32,10 +32,14 @@
   - `strategies/gemini-ai-strategy.ts` - Gemini AI 策略 (可選)
   - `utils/chinese-chess-config.ts` - XQWLight 原版評分表、難度設定
   - `chinese-chess-ai.service.ts` - AI 策略管理器
+  - `utils/chinese-chess-notation.ts` - 中式記譜（紅方中文數字、黑方阿拉伯數字；同一路多顆同兵種用前／後，三顆用前／中／後）
+  - `endgame/` - 殘局模式：`endgame-puzzles.ts` 題庫（由 `scripts/endgame/convert-puzzles.py` 轉檔產生、動態 import；題目 CCPD（CC BY 4.0）、答案樹 xiangqi-coach（MIT），出處見該資料夾 README）、`endgame-utils.ts`（FEN、ICCS、解法樹、進度）
+  - 測試：`chinese-chess.service.spec.ts`、`chinese-chess.spec.ts`、`utils/chinese-chess-notation.spec.ts`、`endgame/endgame-utils.spec.ts`、`endgame/endgame-puzzles.spec.ts`（在 `npm test` 裡重播 75 題全部 4232 條解法）
 - `src/app/shared/` - 共享程式
-  - `components/game-header/` - 遊戲標題列（首頁、規則、GitHub Star）
+  - `components/game-header/` - 標題列（規則、贊助、首頁；GitHub Star 只在首頁：首頁傳 `[showHome]="false" [showStar]="true"`；贊助鈕每頁都有，木底蜂蜜斜面，窄的時候依標題列寬度用 `@container` 依序縮：首頁鈕只留圖示 →「請我喝杯咖啡」改「贊助」→ 只留杯子）
   - `components/modal/` - 木框紙底彈窗（Esc 關閉、焦點管理）
   - `components/icon/` - 共用 SVG 圖示（取代 emoji）
+  - `components/sponsor/` - 隨喜贊助：`sponsor-link.ts` 的 `SPONSOR_LINK` 是唯一一份網址、連結屬性與看得到的字（「請我喝杯咖啡」「贊助」；`aria-label` 以看得到的字開頭）；`<app-sponsor />` 是首頁的大贊助卡（遊戲列表與留言之間）；每頁標題列另有 `GameHeader` 的贊助鈕
   - `directives/grid-nav.ts` - 棋盤方向鍵導覽（roving tabindex）
   - `utils/records.ts` - 最佳紀錄（localStorage `game-records`），`recordOnFinish()` 在一局結束時交出成績
   - `styles/_bevel.scss` - 斜面、凹槽、焦點框等 mixin
@@ -52,9 +56,10 @@
 - 使用 `setInterval` 的遊戲循環，並在 `ngOnDestroy` 中清理
 - 響應式設計與行動裝置專用控制
 - 統一版面：`GameHeader` ＋ `.frame` 木框，框內依序為操作列、狀態列、固定高度的 `.message` 訊息列、`.well` 凹槽棋盤
+- 遊戲頁整頁不捲動：木框下面不放任何東西（贊助在標題列），頁尾只在首頁顯示（`app.scss` 的 `.shell:has(.frame)` 在遊戲頁隱藏頁尾）
 - 控制項只有一種高度 `--control-h`（36px）：按鈕、分段選擇、計數器、訊息列、標題列都用它，不要另做尺寸變體；遊戲本體（棋盤、貪食蛇方向鍵）除外
 - 遊戲區域不能有捲軸：格子大小用 `shared/styles/_board-fit.scss` 的 `board-fit($rows, $max, $extra-y)`，同時受視窗寬、高限制
-- 共用全域 class（`src/styles.scss`）：`.btn`（`--primary`／`--secondary`）、`.segmented`、`.status`／`.counter`、`.message`（`--danger`／`--success`）
+- 共用全域 class（`src/styles.scss`）：`.btn`（`--primary`／`--secondary`；停用用 `disabled`，有焦點又要暫時停用時用 `aria-disabled="true"`，兩者共用同一套停用外觀，點擊由元件自己擋）、`.segmented`、`.status`／`.counter`、`.message`（`--danger`／`--success`）
 - 顏色只用 `@theme` token（ink、paper、sand、wood、cinnabar…），不要用 Tailwind 預設色（lime、cyan 等）或 emoji
 - 勝負、提示都顯示在訊息列，不另開結束彈窗；訊息出現時棋盤不能移動
 
@@ -65,6 +70,7 @@
 - 獨立元件與明確引入
 - SCSS 樣式搭配 TailwindCSS 工具類別
 - 遊戲實體的 TypeScript 介面 (Position, Direction 型別)
+- 測試檔放在被測檔案旁邊（`*.spec.ts`）；元件測試從 DOM 與鍵盤事件驅動，計時器用 `fakeAsync`／`tick`
 
 ### 遊戲規則系統
 
@@ -87,9 +93,15 @@ protected readonly gameRules: GameRule = {
 ```
 
 ```html
-<!-- 在範本中傳遞規則 -->
-<app-game-header title="遊戲名稱" [gameRules]="gameRules"></app-game-header>
+<!-- 在範本中傳遞規則；有計時或會自己動的遊戲，接 rulesOpenChange 在看規則時暫停 -->
+<app-game-header
+  title="遊戲名稱"
+  [gameRules]="gameRules"
+  (rulesOpenChange)="onRulesOpenChange($event)"
+></app-game-header>
 ```
+
+`rulesOpenChange: boolean`：規則彈窗打開時送 `true`、關閉時送 `false`（關閉鈕、Esc、點遮罩都算），狀態有變才送。遊戲的處理比照「切到別的分頁」：分頁隱藏或規則開著就暫停；連連看、踩地雷在兩者都沒有時自動恢復，貪食蛇只暫停、由玩家按繼續。規則開著時，掛在 `window`／`document` 上的遊戲鍵盤操作要先略過，空白鍵才會按到彈窗的關閉鈕。
 
 **功能特色**：
 
@@ -101,10 +113,17 @@ protected readonly gameRules: GameRule = {
 
 ### 目前遊戲
 
-- **貪食蛇 (Snake)**: 暫停/繼續、觸控控制、每吃 5 個加速、最高分
-- **寵物連連看 (Pet Connect)**: 5 關、限時、重力補位、重排／提示次數、SVG 連線、最高分
-- **踩地雷 (Minesweeper)**: 多難度（記住上次選擇）、計時、右鍵或 F 鍵插旗、點數字翻開周圍、各盤面最佳時間
-- **中國象棋 (Chinese Chess)**: 雙人或對電腦（簡單／中等／困難、可執黑），悔棋、SVG 棋盤、上一步標示、中式記譜（黑方阿拉伯數字）棋譜彈窗
+- **貪食蛇 (Snake)**: 暫停/繼續、觸控控制、每吃 5 個加速、最高分；切到別的分頁或看規則時自動暫停，回來由玩家按繼續
+- **寵物連連看 (Pet Connect)**: 5 關、限時、重力補位、重排／提示次數、SVG 連線、最高分；切到別的分頁或看規則時倒數暫停，回來自動繼續
+- **踩地雷 (Minesweeper)**: 多難度（記住上次選擇）、計時、右鍵或 F 鍵插旗、點數字翻開周圍、各盤面最佳時間；切到別的分頁或看規則時計時暫停，回來自動繼續
+- **中國象棋 (Chinese Chess)**: 雙人、對電腦（開局時在訊息列換簡單／中等／困難、可執黑）或殘局，悔棋、SVG 棋盤、上一步標示、中式記譜（黑方阿拉伯數字；同一路多顆用前／中／後）棋譜彈窗；沒有計時，看規則不用暫停
+  - 殘局：75 題（一步殺 10、兩步殺 23、三步殺 42），限定步數內將死或困斃對方；對方照題庫解法應著，走錯退回，有提示、選題清單，進度存 localStorage `chess-endgame`
+    - 進出殘局會保存原本的對局，回到雙人／電腦時擺回去
+    - 題庫載入失敗時訊息列顯示錯誤，可以按「重試」；重試仍失敗改成「還是載入不了，請重新整理頁面。」＋「重新整理」（玩家按了才重新整理，不會自動重新整理）；重試中是同一顆按鈕標成 `aria-disabled`，焦點留在上面
+    - 離線時的失敗不累計，顯示「目前離線，連上網路後再按重試。」＋「重試」，不給重新整理；顯示「重新整理」之後才斷線的，按下去也改回離線訊息與「重試」
+    - 題庫載入方式（`ENDGAME_PUZZLE_LOADER`，預設動態 import）、重新整理（`PAGE_RELOAD`）、有沒有網路（`IS_ONLINE`，預設讀 `navigator.onLine`）都用注入 token，測試用 providers 換掉
+    - 授權：題目 CCPD（CC BY 4.0）、答案樹 xiangqi-coach（MIT）；授權全文在 `public/licenses/endgame-puzzles.txt`，題目清單的「MIT 授權」連到它；轉檔腳本 `scripts/endgame/convert-puzzles.py`
+    - 75 題 4232 條解法的重播測試在 `npm test` 裡
   - XQWLight 原版 Alpha-Beta 搜尋引擎
   - 3-7 層可調搜尋深度，8 秒思考時間限制
   - 專業移動驗證和 AI 策略系統

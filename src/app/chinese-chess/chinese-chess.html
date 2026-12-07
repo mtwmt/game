@@ -3,18 +3,18 @@
   <app-game-header title="中國象棋" [gameRules]="gameRules"></app-game-header>
 
   <section class="frame" aria-label="中國象棋">
-    <!-- 操作列：對手（原生 radio，支援方向鍵切換）｜悔棋、棋譜、重新開始 -->
+    <!-- 操作列：玩法（原生 radio，支援方向鍵切換）｜對局：悔棋、棋譜、重新開始；殘局：上一題、選題、下一題 -->
     <div class="controls">
       <fieldset class="segmented">
-        <legend class="sr-only">對手</legend>
-        @for (option of opponents; track option.value) {
+        <legend class="sr-only">玩法</legend>
+        @for (option of modes; track option.value) {
         <label class="segment">
           <input
             type="radio"
-            name="chess-opponent"
+            name="chess-mode"
             class="sr-only"
             [value]="option.value"
-            [checked]="opponent() === option.value"
+            [checked]="mode() === option.value"
             (change)="selectMode(option.value)"
           />
           {{ option.label }}
@@ -22,6 +22,38 @@
         }
       </fieldset>
       <span class="control-actions">
+        @if (mode() === 'endgame') {
+        <button
+          type="button"
+          class="btn btn--secondary btn--icon"
+          aria-label="上一題"
+          title="上一題"
+          [disabled]="!hasPrevPuzzle()"
+          (click)="prevPuzzle()"
+        >
+          <app-icon name="arrow-left" />
+        </button>
+        <button
+          type="button"
+          class="btn btn--secondary puzzle-btn"
+          [attr.aria-label]="puzzleButtonLabel()"
+          title="選題"
+          [disabled]="!puzzle()"
+          (click)="openPuzzleList()"
+        >
+          {{ puzzleCountText() }}
+        </button>
+        <button
+          type="button"
+          class="btn btn--secondary btn--icon"
+          aria-label="下一題"
+          title="下一題"
+          [disabled]="!hasNextPuzzle()"
+          (click)="nextPuzzle()"
+        >
+          <app-icon name="arrow-right" />
+        </button>
+        } @else {
         <button
           type="button"
           class="btn btn--secondary btn--icon"
@@ -45,6 +77,7 @@
         <button type="button" class="btn btn--secondary btn--icon" aria-label="重新開始" title="重新開始" (click)="resetGame()">
           <app-icon name="restart" />
         </button>
+        }
       </span>
     </div>
 
@@ -72,8 +105,46 @@
       }
       @case ('side') {
       <span class="message-actions">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [attr.aria-label]="'難度：' + difficultyLabel() + '，按一下換下一個'"
+          title="換難度"
+          (click)="cycleDifficulty()"
+        >
+          {{ difficultyLabel() }}
+        </button>
         <button type="button" class="btn btn--secondary" (click)="switchSide()">
           {{ playerColor() === PlayerColor.RED ? '改執黑' : '改執紅' }}
+        </button>
+      </span>
+      }
+      @case ('puzzle') {
+      <span class="message-actions">
+        @if (!gameOver()) {
+        <button type="button" class="btn btn--secondary" [disabled]="!canInteract()" (click)="showEndgameHint()">
+          提示
+        </button>
+        }
+        <button type="button" class="btn btn--secondary" (click)="resetGame()">重來</button>
+      </span>
+      }
+      @case ('next') {
+      <span class="message-actions">
+        <button type="button" class="btn btn--secondary" (click)="resetGame()">重來</button>
+        <button type="button" class="btn btn--primary" (click)="nextPuzzle()">下一題</button>
+      </span>
+      }
+      @case ('retry') {
+      <span class="message-actions">
+        <!-- 重試→載入中→重新整理都是同一顆按鈕；載入中用 aria-disabled 而不是 disabled，停用的按鈕留不住焦點 -->
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [attr.aria-disabled]="puzzlesLoading() || null"
+          (click)="onRetryClick()"
+        >
+          {{ needsReload() ? '重新整理' : '重試' }}
         </button>
       </span>
       }
@@ -89,7 +160,8 @@
           }
         </div>
 
-        <div class="board" [appGridNav]="9" gridCell=".point" gridExit=".message-actions .btn">
+        <!-- 整盤停用（終局、過關）時焦點交給訊息列最後一顆按鈕：再來一局、下一題，或最後一題的重來 -->
+        <div class="board" [appGridNav]="9" gridCell=".point" gridExit=".message-actions .btn:last-child">
           <svg class="lines" viewBox="0 0 8 9" preserveAspectRatio="none" aria-hidden="true">
             <path [attr.d]="boardLines" />
           </svg>
@@ -157,6 +229,52 @@
 
     <div slot="footer">
       <p class="history-total">共 {{ moveHistory().length }} 步</p>
+    </div>
+  </app-modal>
+
+  <!-- 殘局題目清單 -->
+  <app-modal
+    [isOpen]="isPuzzleListOpen()"
+    title="殘局題目"
+    size="sm"
+    [hasFooter]="true"
+    (close)="closePuzzleList()"
+  >
+    @for (group of puzzleGroups(); track group.label) {
+    <section class="puzzle-group">
+      <h3>{{ group.label }}</h3>
+      <div class="puzzle-grid">
+        @for (item of group.items; track item.index) {
+        <button
+          type="button"
+          class="puzzle-item"
+          [class.puzzle-item--solved]="item.solved"
+          [class.puzzle-item--current]="item.current"
+          [attr.aria-label]="item.label"
+          [attr.aria-current]="item.current ? 'true' : null"
+          (click)="choosePuzzle(item.index)"
+        >
+          {{ item.index + 1 }}
+        </button>
+        }
+      </div>
+    </section>
+    }
+
+    <div slot="footer">
+      <p class="history-total">已過關 {{ solvedCount() }} 題（深色格子）</p>
+      <!-- 題目與解法分屬兩個來源、兩種授權，細節見 endgame/README.md；
+           MIT 要求附上版權聲明與許可全文，放在 public/licenses/endgame-puzzles.txt（相對路徑，跟著 <base href> 走） -->
+      <p class="puzzle-credit">
+        題目取自
+        <a href="https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset" target="_blank" rel="noopener">CCPD 實戰棋譜</a
+        >（Yu-Han Tseng、Bo-Nian Chen，2026，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
+          >CC BY 4.0</a
+        >）；必勝解法由
+        <a href="https://github.com/Amadeus-ddc/xiangqi-coach" target="_blank" rel="noopener">xiangqi-coach</a>
+        整理驗證（<a href="licenses/endgame-puzzles.txt" target="_blank" rel="noopener">MIT 授權</a
+        >）。本站改為繁體並重新排序。
+      </p>
     </div>
   </app-modal>
 </div>

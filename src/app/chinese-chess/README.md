@@ -5,25 +5,35 @@
 ```
 src/app/chinese-chess/
 ├── chinese-chess.ts                    # 主元件 (UI 控制器)
+├── chinese-chess.spec.ts               # 元件測試：進出殘局保存對局、載入失敗、提示、走錯訊息、焦點
 ├── chinese-chess.html                  # 元件範本
 ├── chinese-chess.scss                  # 元件樣式
 ├── chinese-chess.service.ts            # 遊戲邏輯核心服務
+├── chinese-chess.service.spec.ts       # 走步測試：帥將落點、換了盤面不會拿到舊落點
 ├── chinese-chess-ai.service.ts         # AI 服務統一介面
 ├── chinese-chess-piece.interface.ts    # 型別定義和介面
-├── board-cache.interface.ts            # 棋盤快取介面和工具
 ├── utils/                              # 工具類和公用函數
 │   ├── chinese-chess-validation.ts    # 象棋規則驗證模組
 │   ├── chinese-chess-config.ts        # XQWLight 配置和常數
 │   ├── chinese-chess-piece-moves.ts   # 棋子走法管理類
-│   ├── chinese-chess-openings.ts      # 開局定式和戰略
-│   └── lru-cache.ts                   # LRU 快取實現
-└── strategies/                         # AI 策略模組
-    ├── base-strategy.ts               # 策略基類
-    ├── strategy-service.ts            # 策略管理服務
-    ├── xqwlight-strategy.ts           # XQWLight 專業引擎
-    ├── chessdb-strategy.ts            # ChessDB 雲庫
-    └── gemini-ai-strategy.ts          # Gemini AI 策略（可選，目前沒有設定 API Key 的介面）
+│   ├── chinese-chess-notation.ts      # 中式記譜（純函式，含前／中／後）＋ .spec.ts
+│   ├── debug-log.ts                   # debugLog()：除錯訊息只在開發模式（isDevMode）印
+│   └── chinese-chess-openings.ts      # 開局定式和戰略
+├── strategies/                         # AI 策略模組
+│   ├── base-strategy.ts               # 策略基類
+│   ├── strategy-service.ts            # 策略管理服務
+│   ├── xqwlight-strategy.ts           # XQWLight 專業引擎
+│   ├── chessdb-strategy.ts            # ChessDB 雲庫
+│   └── gemini-ai-strategy.ts          # Gemini AI 策略（可選，目前沒有設定 API Key 的介面）
+└── endgame/                            # 殘局模式（見下文「殘局模式」）
+    ├── endgame.interface.ts           # EndgamePuzzle 型別
+    ├── endgame-utils.ts               # FEN 擺盤、ICCS 座標轉換、解法樹、進度儲存＋ .spec.ts
+    ├── endgame-puzzles.ts             # 題庫（自動產生，動態 import，請勿手動編輯）
+    ├── endgame-puzzles.spec.ts        # 用本站規則重播全部 4232 條解法
+    └── README.md                      # 題庫來源與授權：題目 CCPD（CC BY 4.0）、答案樹 xiangqi-coach（MIT）
 ```
+
+題庫的轉檔腳本在專案根目錄的 `scripts/endgame/convert-puzzles.py`（見「殘局模式 → 重新產生題庫」）。
 
 ## 架構設計模式
 
@@ -38,7 +48,7 @@ src/app/chinese-chess/
 1. **Interface 層** - 型別定義和介面
 2. **Config 層** - 遊戲配置、XQWLight 常數、開局定式
 3. **Validation 層** - 象棋規則驗證（純函數）
-4. **Utils 層** - 棋子走法、棋盤快取（純函數）
+4. **Utils 層** - 棋子走法、記譜（純函數）
 5. **Strategy 層** - AI 策略實作（XQWLight、Gemini AI）
 6. **Service 層** - 狀態管理和業務邏輯
 7. **Component 層** - UI 控制和使用者互動
@@ -195,7 +205,7 @@ export const AI_CONFIG = {
 
 #### 主要方法
 
-- `getValidMoves(piece, board)` - 獲取棋子所有合法移動
+- `getPieceMoves(piece, board)` - 依棋子種類分派，回傳照走法走得到的位置（還沒濾掉走完被將軍、將帥照面）
 - `getKingMoves()` - 將/帥可走位置
 - `getAdvisorMoves()` - 士/仕可走位置
 - `getElephantMoves()` - 象/相可走位置
@@ -207,8 +217,9 @@ export const AI_CONFIG = {
 **設計特色**：
 
 - 所有方法都是靜態純函數
-- 自動過濾會導致自己被將軍的移動
+- 不判斷走完會不會被將軍、將帥照面：由 `ChessValidation.leavesOwnKingSafe()` 另外過濾，`ChineseChessService.getPossibleMoves()` 就是兩者合起來
 - 支援蹩馬腳、象眼等特殊規則
+- `getKingMoves()`／`getPieceMoves()` 以前有 `checkKingFacing`、`wouldMoveCreateKingFacing` 兩個選用參數，沒有任何呼叫端傳入回呼，已拿掉
 
 ### 4. 開局系統 (utils/chinese-chess-openings.ts)
 
@@ -291,24 +302,23 @@ class ChineseChessService {
   // 棋局
   initializeBoard(): (ChessPiece | null)[][];
   initializeGameState(): GameState;
-  makeMove(gameState, from, to): MoveResult; // 走子並回傳將軍、勝負狀態
-  simulateMove(gameState, move): GameState;
+  makeMove(gameState, from, to): MoveResult; // 走子並回傳將軍、勝負狀態（不驗合法性，元件只讓玩家點 getPossibleMoves 的落點）
 
   // 規則判斷
-  getPossibleMoves(piece, board): Position[];
+  getPossibleMoves(piece, board): Position[]; // 合法落點：getPieceMoves 再用 leavesOwnKingSafe 過濾，每次重算、不快取
   isInCheck(board, color): boolean;
-  isCheckmate(board, color): boolean;
-  isStalemate(board, color): boolean;
-  isPerpetualCheck(moveHistory): boolean;
-  wouldKingsFaceEachOther(board): boolean;
-  isMoveLegal(move, gameState): boolean;
+  wouldKingsFaceEachOther(board): boolean;  // 委派 ChessValidation，每次重找將帥位置
 
-  // 工具
-  getPieceSymbol(piece): string;            // 帥／將、仕／士……
+  // 工具（strategies 在用）
+  getRandomLegalMove(gameState, color);
+  isValidMove(move, possibleMoves): boolean;
   convertToFEN(gameState): string;
   updateApiKeyStatus(): void;
 }
 ```
+
+- **不快取走步**：以前 `getPossibleMoves()` 有一層 LRU 快取（鍵含整個盤面），但每走一步就清，只有同一手內重複點同一顆棋才命中，一次省幾微秒，沒命中還要多花時間算盤面雜湊；已整個拿掉（連同 `clearCaches()`、`utils/lru-cache.ts`、`CACHE_SIZE`）。`getPossibleMoves()` 只在玩家點棋子、ChessDB 驗證一步、題庫重播測試時呼叫，每次照當下盤面重算；`hasLegalMove()`、XQWLight 搜尋本來就不經過它。
+- **將帥照面**：以前用「將帥位置快取＋走步計數」判斷，模擬走子時會讀到過期位置，帥的合法落點被漏掉；現在一律每次掃盤面（`ChessValidation.wouldKingsFaceEachOther`），`getPossibleMoves()` 只用 `ChessValidation.leavesOwnKingSafe()` 過濾一次。
 
 ### 7. AI 服務 (chinese-chess-ai.service.ts)
 
@@ -318,14 +328,13 @@ class ChineseChessService {
 
 ```typescript
 class ChineseChessAiService {
-  // AI 移動
-  makeAIMove(gameState: GameState): Observable<MoveResult>;
+  // 電腦走一步：async 方法，回傳起點與終點；找不到可走的棋是 null（元件收到 null 判電腦認輸）
+  makeAIMove(gameState: GameState): Promise<{ from: Position; to: Position } | null>;
 
-  // 策略選擇
-  private selectStrategy(): AIStrategy;
-
-  // 錯誤處理
-  private handleAIError(): MoveResult;
+  // 模式、難度：委派給 StrategyService（ChessDB 優先，XQWLight 備用）
+  setAIMode(mode: 'chessdb-only' | 'xqwlight-only' | 'gemini-only' | 'auto'): void;
+  setDifficulty(difficulty: 'easy' | 'medium' | 'hard'): void;
+  getThinkingDescription(): string;
 }
 ```
 
@@ -349,17 +358,29 @@ class ChineseChessAiService {
 
 - **畫面資料由 computed 衍生**：`points()` 產生 90 個交叉點（棋子、選中、可走、可吃、上一步），`message()` 決定訊息列文字與顏色，`historyRows()` 把棋譜排成每回合一列。
 - **上一步**：元件另外記錄 `lastMove`（起點、終點），用來畫四個小角框。
-- **記譜**：`generateMoveNotation()` 產生中式記譜「棋子＋路數＋動作」。車、炮、兵、將直走時「進／退」後面寫步數；馬、象、士斜走，寫落點的路數（例如「馬二進三」）。紅方用中文數字、黑方用阿拉伯數字（例如「炮二平五」「砲8平5」）。
-- **悔棋**：每一步走之前用 `saveSnapshot()` 深拷貝棋盤存成快照（service 會直接改棋盤物件）。`undoMove()` 雙人退一步；對電腦退到玩家上一步之前，電腦還在思考就一併作廢，並呼叫 `clearCaches()`。
-- **執黑**：`playerColor` 決定玩家執哪一方，`aiColor` 是另一方；執黑時電腦執紅先走，`points()` 倒序輸出讓棋盤轉 180 度、黑方在下。只有玩家還沒走第一步時，訊息列會出現「改執黑／改執紅」。
+- **記譜**：`utils/chinese-chess-notation.ts` 的純函式 `moveNotation(board, from, to)`，`board` 要用走之前的盤面（元件在 `service.makeMove()` 改動棋盤前先算好）。格式「棋子＋路數＋動作」：車、炮、兵、將直走時「進／退」後面寫步數；馬、象、士斜走，寫落點的路數（例如「馬二進三」）。紅方用中文數字、黑方用阿拉伯數字（例如「炮二平五」「砲8平5」）。
+  - 同一路有兩顆同色同兵種：用「前／後」取代路數（「前車平五」「後砲進2」）；三顆用「前／中／後」；四、五顆兵卒用「一兵」到「五兵」。「前」是靠對方那一邊。
+  - 仕、相在同一路不分前後（能進的一定在後、能退的一定在前），照常寫路數。
+  - 棋譜彈窗、殘局提示都用它。已知限制：兩條直線上都有多顆兵卒時，正式記法還要加路數，這裡沒做。
+- **悔棋**：每一步走之前用 `saveSnapshot()` 深拷貝棋盤存成快照（service 會直接改棋盤物件）。`undoMove()` 雙人退一步；對電腦退到玩家上一步之前，電腦還在思考就一併作廢。
+- **玩法**：`mode`（`'pvp' | 'ai' | 'endgame'`）對應操作列的分段選擇「雙人／電腦／殘局」。雙人與電腦互換只切 `gameState.isVsAI`，棋局照舊。殘局時 `isVsAI` 為 false，對方照題庫應著，不經過 AI 服務。
+- **進出殘局保存對局**：進殘局前 `saveCurrentGame()` 把雙人／電腦對局整個存起來（棋盤深拷貝、快照、上一步、執哪一方、翻轉），離開殘局時 `restoreSavedGame()` 擺回來，`isVsAI` 依離開時選的玩法；還原後輪到電腦就讓電腦接著想。只存在元件記憶體，這次開啟頁面期間有效，不寫 localStorage。
+- **難度**：`aiDifficulty`（預設中等）不在分段選擇裡。對電腦、玩家還沒走第一步時，訊息列有一顆顯示目前難度的按鈕，按一下由 `cycleDifficulty()` 換下一個（簡單 → 中等 → 困難 → 簡單）。
+- **執黑**：`playerColor` 決定玩家執哪一方，`aiColor` 是另一方；執黑時電腦執紅先走，`points()` 倒序輸出讓棋盤轉 180 度、黑方在下。只有玩家還沒走第一步時，訊息列會出現「改執黑／改執紅」（在難度鈕右邊）。
+- **翻轉**：`flipped()` 在對電腦執黑、或殘局由黑方先走時為 true，路數與 `points()` 都看它。
 
 ```typescript
 class ChineseChess {
   ngOnInit();                       // 設定 SEO、初始化棋局與 AI
   onSquareClick(x, y);              // 選子、換子、走子
-  selectMode(mode: Opponent);       // 雙人／簡單／中等／困難
-  resetGame();                      // 重新開始，保留目前的對手設定
+  selectMode(mode: GameMode);       // 雙人／電腦／殘局
+  cycleDifficulty();                // 開局時換下一個電腦難度
+  resetGame();                      // 重新開始，保留目前的玩法；殘局則重擺這一題
   openMoveHistoryModal();           // 棋譜彈窗
+  prevPuzzle(); nextPuzzle();       // 殘局：上一題、下一題
+  openPuzzleList();                 // 殘局：題目清單彈窗（開啟後捲到目前這一題）
+  showEndgameHint();                // 殘局：選好解法下一步那顆棋，訊息列寫記譜
+  onRetryClick();                   // 殘局：題庫載入失敗後重試；重試仍失敗時同一顆按鈕變成重新整理（按下時已離線就不重新整理，改回重試）
 }
 ```
 
@@ -392,7 +413,7 @@ class ChineseChess {
       → triggerAIMove()
 → 如果未選中棋子：
   → selectPiece(position)
-    → PieceMovesManager.getValidMoves() 計算合法移動
+    → ChineseChessService.getPossibleMoves() 計算合法落點（每次重算，不快取）
     → 高亮顯示可走位置
 ```
 
@@ -414,7 +435,7 @@ triggerAIMove()
   → 更新棋譜
 ```
 
-重新開始、切換對手、離開頁面時會呼叫 `cancelPendingAI()` 作廢還沒算完的那一步：XQWLight 以 `gameState.currentPlayer` 決定替哪一方搜尋，評分以電腦那一方為正，所以電腦執紅、執黑都能下。根節點直接取 `alphaBetaSearch()` 的結果（以前多了一個負號，會挑最差的一步）。
+重新開始、切換玩法、離開頁面時會呼叫 `cancelPendingAI()` 作廢還沒算完的那一步：XQWLight 以 `gameState.currentPlayer` 決定替哪一方搜尋，評分以電腦那一方為正，所以電腦執紅、執黑都能下。根節點直接取 `alphaBetaSearch()` 的結果（以前多了一個負號，會挑最差的一步）。
 
 引擎的計算無法中途停止，所以每次觸發都記下編號 `aiTurn`，算完時編號不同就丟棄結果，避免電腦的一步落到新棋局上。
 
@@ -459,11 +480,13 @@ triggerAIMove()
 
 ### 功能按鈕
 
-- **對手** - 分段選擇「雙人／簡單／中等／困難」，切換時不重開棋局
-- **棋譜** - 按鈕上顯示步數，點開看完整棋譜
+- **玩法** - 分段選擇「雙人／電腦／殘局」。雙人與電腦互換時不重開棋局；進出殘局會換一盤棋
+- **難度** - 對電腦、還沒走第一步時出現在訊息列，按鈕上寫目前的難度，按一下換下一個（簡單 → 中等 → 困難）。走了第一步之後就不顯示，要重新開始、或悔棋退回開局才能再換
+- **改執黑／改執紅** - 和難度鈕同時出現在訊息列，換邊並重新開局
 - **悔棋** - 雙人退一步；對電腦退回你上一步之前（連同電腦的回應）
-- **改執黑／改執紅** - 對電腦、還沒走第一步時出現在訊息列，換邊並重新開局
-- **重新開始** - 重置棋局（手機上顯示「重來」；400px 以下悔棋、棋譜只顯示圖示）
+- **棋譜** - 按鈕上顯示步數，點開看完整棋譜（359px 以下只顯示圖示）
+- **重新開始** - 重置棋局，保留目前的玩法
+- **殘局** - 操作列右側的悔棋、棋譜、重新開始換成「上一題／選題／下一題」；「提示」「重來」在訊息列。詳見「殘局模式」
 
 ## AI 系統
 
@@ -495,6 +518,192 @@ triggerAIMove()
 | 中等 | 5 層     | 8 秒     | 有一定挑戰性 |
 | 困難 | 7 層     | 8 秒     | 專業級 AI    |
 
+難度在開局時的訊息列切換（見「功能按鈕」），預設中等。
+
+## 殘局模式
+
+### 玩法
+
+- 操作列的玩法選「殘局」。共 75 題，依限制手數排列：一步殺 10 題（第 1–10 題）、兩步殺 23 題（第 11–33 題）、三步殺 42 題（第 34–75 題）；紅先 59 題、黑先 16 題。
+- 目標：在限定步數內將死對方，讓對方無棋可走（困斃）也算。
+- 玩家走先走的那一方，對方由題庫應著。黑先的題目棋盤翻轉，玩家永遠在下方。
+- 走的不在解法裡：棋子先落下，訊息列顯示「這步不在解法裡。」；約 0.9 秒後退回原位，訊息才換成「這步不在解法裡，已退回。」（文字不比畫面早一步），這一句留到玩家下一次點棋盤。次數不限。
+- 「提示」直接在棋盤上選好該走的那顆棋（顯示落點），訊息列寫出記譜（例如「提示：前車平五」）；「重來」重擺這一題。
+- 操作列右側是「上一題／選題／下一題」。選題鈕顯示「3/75」（`aria-label`「選題，第 3 題，共 75 題」），點開題目清單彈窗並把目前這一題捲到可視範圍中間（`scrollIntoView({ block: 'center' })`，不會貼在上下緣）：依一步殺、兩步殺、三步殺分組，已過關的格子是木色底，目前這一題格子裡有一圈內框（鍵盤焦點框畫在格子外，兩者分得開）；頁尾是已過關題數與題庫來源標示。
+- 過關時棋盤停用，鍵盤焦點交給訊息列最後一顆按鈕：「下一題」；最後一題是「重來」。對方應著、走錯退回時焦點留在棋盤上。
+- 換題、重來時（`prevPuzzle`、`nextPuzzle`、殘局的 `resetGame`，都先呼叫 `keepFocusOnBoard()`）：按下的按鈕在換題後不見了（過關後訊息列的「下一題」「重來」換成「提示」「重來」）或變成停用（操作列換到第一題／最後一題），焦點會掉到 body，改交給棋盤的 Tab 停留點（`tabindex="0"` 的交叉點），鍵盤使用者可以直接用方向鍵接著走。按鈕還在、還能按的不動。從題目清單選題時由彈窗把焦點還給「選題」。
+- 殘局沒有悔棋與棋譜鈕。
+
+### 流程
+
+```
+selectMode('endgame')
+→ saveCurrentGame()：存下雙人／電腦對局
+→ enterEndgame()
+  → cancelPendingAI()，isVsAI 設為 false，失敗次數 puzzleLoadFailures 歸零、離線旗標 puzzlesOffline 清掉
+  → 題庫已載入：loadPuzzle(記憶體裡的題號)
+  → 第一次進殘局：startLoadingPuzzles() → loadPuzzles()
+      （ENDGAME_PUZZLE_LOADER 注入，預設是 import('./endgame/endgame-puzzles')，題庫是獨立的 chunk）
+      → 成功（onPuzzlesLoaded）：loadEndgameProgress()（只在這時讀一次），丟掉題庫裡已經沒有的 id，
+              題號 = 上次停的那一題；沒有紀錄就是第一題還沒過關的 → loadPuzzle()
+              （題庫是空的、或讀進度／擺題時丟例外：puzzles 還原成 null，改走下面的失敗）
+      → 失敗（onPuzzlesFailed，只認最後一次）：showPuzzlesFailed() 棋盤換成空盤
+          → 離線（IS_ONLINE 注入，預設讀 navigator.onLine）：不累計，「目前離線，連上網路後再按重試。」＋〔重試〕
+          → 有網路：失敗次數加一，「題庫載入失敗，請檢查網路後再試。」＋〔重試〕
+          → 按〔重試〕（onRetryClick）：同一顆按鈕在載入中標成 aria-disabled，再 startLoadingPuzzles()
+              → 成功：擺題；焦點原本在〔重試〕就交給訊息列的〔提示〕
+              → 有網路時還是失敗：「還是載入不了，請重新整理頁面。」，同一顆按鈕變成〔重新整理〕，
+                          玩家按了才 location.reload()（PAGE_RELOAD 注入），不會自動重新整理
+              → 按〔重新整理〕時已經離線：不重新整理，改成離線訊息與〔重試〕
+  → 載入期間棋盤沿用原本的對局與翻轉方向，訊息列「載入題目中…」
+
+selectMode('pvp' | 'ai')（從殘局離開）
+→ restoreSavedGame()：擺回對局；輪到電腦就 triggerAIMove()
+
+loadPuzzle(index)
+→ boardFromFen(puzzle.fen, puzzle.id) 擺盤
+→ currentPlayer = puzzleFirst(puzzle)
+→ 清空快照、上一步、played、提示
+→ saveEndgameProgress()（記下目前這一題）
+
+玩家走一步（onSquareClick 一開始就清掉上一次的 feedback 與 endgameNote）
+→ makeMove() 發現是殘局，轉給 makeEndgameMove(from, to)
+  → 先用走之前的盤面算記譜，存快照，service.makeMove() 走子，processMoveResult() 換手
+  → 走完對方被將死或困斃（gameOver 且 winner 是先走方）
+      → markPuzzleSolved()，訊息列「過關！」
+  → 否則這一步在解法樹裡（nextMoves() 有它）
+      → 記進 played，450ms 後 replyEndgameMove()：對方走剩餘步數最長的應著，訊息列「走對了，還剩 N 步。」
+  → 都不是
+      → 訊息列「這步不在解法裡。」，900ms 後 revertEndgameMove() 用快照退回，訊息換成「這步不在解法裡，已退回。」
+```
+
+- 程式沒有另外數步數。限制手數靠「不在解法樹裡的著法一律退回」達成，所以能贏但超過手數的走法也會被退回。
+- 對方應著借用 `makeAIMove()` 的走子流程，不呼叫引擎、不經過 `ChineseChessAiService`。
+- `endgameBusy` 在對方應著前、走錯等待退回時為 true，`canInteract()` 因此是 false。兩個延遲共用 `endgameTimer`，換題、切換玩法、離開頁面時清掉。
+- 殘局重用對局的 `gameState`、`points()`、`GridNav`、記譜與快照，只多了題目、`played`、過關紀錄幾個 signal。
+- **題庫載入失敗**：
+  - 為什麼重試仍失敗要改給「重新整理」：部署新版後舊頁面要的 chunk 檔名已經不在（404），或瀏覽器把下載失敗的模組記住了，同一頁再 `import()` 都不會成功，只有重新整理才行。重新整理會失去記憶體裡保存的對局，所以只在玩家自己按的時候做。
+  - 失敗次數 `puzzleLoadFailures` 每次進殘局歸零，只有有網路時的失敗才累計：1 次給〔重試〕，2 次以上給〔重新整理〕。
+  - 離線時不給〔重新整理〕：網站沒有離線快取，離線時重新整理只會換成瀏覽器的離線錯誤頁，記憶體裡保存的對局也沒了。所以失敗時離線就不累計，`puzzlesOffline` 設成 true，訊息改成「目前離線，連上網路後再按重試。」；顯示〔重新整理〕之後才斷線的，按下那一刻再問一次，離線就改回離線訊息與〔重試〕。`puzzlesOffline` 只在進殘局、下一次失敗、載入成功時改，開始載入時不清掉（清掉的話載入中那顆按鈕會消失，焦點掉到 body）。訊息不會自己跟著網路狀態變（沒有監聽 `online`／`offline` 事件）。
+  - 收下題庫之後的處理也算載入的一部分：`.then(成功).catch(失敗)`，成功那支丟例外（資料有問題、擺不出題目）或題庫是空的，就把 `puzzles` 還原成 `null` 交給失敗流程，不會停在「載入題目中…」，〔重試〕時從頭再處理一次。
+  - 每次載入有編號 `puzzleLoadAttempt`（比照電腦走子的 `aiTurn`）：失敗只認最後一次，載入中離開又重進時，舊的那次晚到的失敗不算；成功不論第幾次都收下。
+  - 〔重試〕→ 載入中 → 〔重新整理〕是同一顆按鈕（同一個 `@case`），載入中用 `aria-disabled` 而不是 `disabled`：停用的按鈕不能有焦點，瀏覽器會把焦點丟回 body。停用外觀寫在共用的 `src/styles.scss` `.btn`（`&:disabled, &[aria-disabled='true']`，滑過、按下都排除兩者），象棋自己不另寫。
+
+### 資料格式
+
+`endgame/endgame.interface.ts` 的 `EndgamePuzzle`，題庫是 `endgame/endgame-puzzles.ts` 匯出的 `ENDGAME_PUZZLES` 陣列（陣列順序就是題號）：
+
+```typescript
+{
+  id: 'ccpd-endgame-13-p4',   // 沿用來源的題目 id，進度用它記
+  theme: '車馬',              // 主題：車馬、馬炮、車炮、炮兵、車兵、馬兵、雙炮
+  level: '基礎',              // 入門／基礎／進階（目前和 moves 的 1／2／3 一一對應）
+  fen: '…',                   // 棋子擺法，只有 FEN 的第一段
+  first: 'black',             // 先走的一方，也就是玩家：'red' | 'black'
+  moves: 2,                   // 玩家幾手內取勝
+  lines: ['d9d0 e1d0 i3h1', 'd9d0 f0f1 i3h1'], // 所有必勝變化
+  source: 'Dataset/殘局/00000013.pgn#4',       // CCPD 內的檔案路徑#截取的手數
+}
+```
+
+- `theme`、`level` 目前只用在題目清單按鈕的 `aria-label`（「第 11 題，車馬，黑先，基礎」）。
+- `source` 程式沒有用到，留著標示出處。
+- `first` 和 `PlayerColor` 之間有明確的對應表 `PUZZLE_FIRST`（`chinese-chess.ts`），程式一律經過 `puzzleFirst(puzzle)` 比較，不靠兩邊字串剛好相同。
+
+### FEN、ICCS 與棋盤座標
+
+棋盤是 `board[y][x]`：x 為 0–8，紅方視角由左到右；y 為 0–9，由上到下，y = 0 是黑方底線、y = 9 是紅方底線。
+
+- **FEN**：十列以 `/` 分開，第一列是 y = 0（黑方底線），每列由 x = 0 寫到 x = 8；數字是連續的空位數，大寫是紅方、小寫是黑方。字母：`k` 將帥、`a` 士、`b` 或 `e` 象、`n` 或 `h` 馬、`r` 車、`c` 炮、`p` 兵卒。`boardFromFen()` 只讀第一段（先走的一方看 `first` 欄位），列數或格數不對會丟錯。
+- **棋子 id**：`${題目 id}-${x}-${y}`，同一題內不重複。
+- **ICCS**：一步是四個字元「起點＋終點」。直線 `a`–`i` 對應 x = 0–8；橫線 `0`–`9` 由紅方底線往上數，所以 y = 9 − 橫線。一律是紅方視角，黑先的題目棋盤翻轉後也不變。
+
+| ICCS 直線 | a | b | c | d | e | f | g | h | i |
+| --------- | - | - | - | - | - | - | - | - | - |
+| x         | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| 紅方路數  | 九 | 八 | 七 | 六 | 五 | 四 | 三 | 二 | 一 |
+| 黑方路數  | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+
+例：第一題的解法 `f0g2`，起點 f0 是 (x 5, y 9)，終點 g2 是 (x 6, y 7)。轉換用 `toIccs(from, to)` 與 `fromIccs(move)`。
+
+### 解法樹用法
+
+`lines` 的每一條是一個完整的必勝變化：以空格分開的 ICCS 著法，玩家、對方、玩家……輪流，最後一步是玩家的殺著，所以長度是奇數（目前只有 1、3、5）。同一題的所有變化合起來就是一棵樹，對方每一種應法都有對應的走法。三步殺的題目也有長度 3 的變化（對方應得不好，提早被殺）。
+
+`nextMoves(lines, played)` 在所有以 `played`（這一題已經走過的著法）開頭的變化裡，列出下一步可以走的著法，回傳 `Map<著法, 走了之後最長還要幾步>`：
+
+```typescript
+const lines = ['d9d0 e1d0 i3h1', 'd9d0 f0f1 i3h1'];
+nextMoves(lines, []);                  // { d9d0 → 2 }
+nextMoves(lines, ['d9d0']);            // { e1d0 → 1, f0f1 → 1 }
+nextMoves(lines, ['d9d0', 'e1d0']);    // { i3h1 → 0 }
+```
+
+| 用途 | 做法 |
+| ---- | ---- |
+| 玩家這一步對不對 | `nextMoves(lines, played).has(move)`（直接將死、困斃的不用查，先判過關） |
+| 對方應著 | 取值最大的，也就是撐最久的防守 |
+| 提示 | 取值最小的，也就是最快取勝的一步：`selectPiece()` 選好那顆棋，用 `moveNotation()` 轉成中式記譜 |
+| 還剩幾步 | `movesLeft(puzzle)`：`puzzle.moves - Math.ceil(played.length / 2)`；「走對了，還剩 N 步。」與走過之後的題目目標都用它 |
+
+全部 75 題共 4232 條變化，單題最多 1945 條；`nextMoves()` 每次線性掃過這一題的 `lines`。
+
+### 進度儲存
+
+localStorage 的 `chess-endgame`（`endgame-utils.ts` 的 `loadEndgameProgress()`／`saveEndgameProgress()`），不經過 `shared/utils/records.ts`：
+
+```json
+{ "solved": ["ccpd-endgame-10-p24", "ccpd-endgame-112-p0"], "current": "ccpd-endgame-13-p4" }
+```
+
+- `solved` 是已過關的題目 id，`current` 是上次停在哪一題。記 id 不記題號，題庫重新排序後進度還在；題庫裡已經沒有的 id 在讀取時略過。
+- 寫入：`loadPuzzle()`（進入殘局、換題、重來）與過關時。讀取：只在第一次載入題庫時讀一次；之後重進殘局沿用記憶體裡的 `solvedIds` 與題號。
+- 讀寫都包在 try/catch 裡，沒有 localStorage（預先渲染、無痕模式）時從頭開始，這次開啟期間的進度仍留在記憶體裡。
+- 玩法本身不記：重新整理後回到預設的「電腦」，再點「殘局」才回到上次那一題。
+
+### 來源與授權
+
+題庫分兩部分、兩種授權：
+
+- **題目**（局面、限制手數、主題、難度、出處）：Chinese Chess Practical Dataset (CCPD)，Copyright (c) 2026 Yu-Han Tseng；署名 Yu-Han Tseng and Bo-Nian Chen (2026)；CC BY 4.0。
+- **答案樹**（`lines`，全部必勝變化）：xiangqi-coach 從 CCPD 截取局面後以引擎重建，MIT 授權（Copyright (c) 2026 Amadeus and Xiangqi Coach contributors；Copyright (c) 2026 XiangqiNotebook Contributors）。
+
+完整的出處、本站的修改與 MIT 授權全文見 [`endgame/README.md`](endgame/README.md)。
+
+畫面上的標示有兩處：題目清單彈窗的頁尾、規則彈窗（`gameRules`）；題庫檔 `endgame-puzzles.ts` 開頭的註解也有。改動題庫或版面時這些標示要留著。
+
+頁尾的「MIT 授權」連到網站上的授權檔 `public/licenses/endgame-puzzles.txt`（建置後在 `dist/game/browser/licenses/`，網址是網站根目錄下的 `licenses/endgame-puzzles.txt`；連結用相對路徑，跟著 `<base href>` 走）。內容是 CCPD 的署名、版權行、CC BY 4.0 連結與修改說明，以及 xiangqi-coach 的兩行版權聲明與 MIT 全文，和 `endgame/README.md` 一致。建置時註解會被拿掉、README 不會部署，MIT 要求附上的版權聲明與許可文字靠這個檔跟著網站出去。UTF-8，開頭加 BOM：`ng serve` 回的 `text/plain` 沒有宣告編碼，沒有 BOM 時 Chrome 會當成 Big5 顯示亂碼；建置後的伺服器回 `text/plain; charset=utf-8`，有沒有 BOM 都正常。
+
+### 重新產生題庫
+
+`endgame-puzzles.ts` 是轉檔腳本的輸出，不要手動編輯。來源是 xiangqi-coach 的 `server/ccpd-puzzles.json`，腳本在版控內（輸入檔、版本、用法寫在腳本開頭）：
+
+```bash
+python3 scripts/endgame/convert-puzzles.py <ccpd-puzzles.json 的路徑> src/app/chinese-chess/endgame/endgame-puzzles.ts
+# 印出：題數、一步殺題數、解法總條數（目前是 75 10 4232）
+npm test
+```
+
+腳本做的事：
+
+1. 讀 JSON 的 `puzzles`，依 `(maxPlayerMoves, rating, id)` 由小到大排序。每一題的 `goal` 必須是 `mate`。
+2. 欄位對應：
+
+   | 輸出 | 來源 |
+   | ---- | ---- |
+   | `id` | `id` |
+   | `theme` | `theme` 轉繁體：车马→車馬、马炮→馬炮、车炮→車炮、炮兵→炮兵、车兵→車兵、马兵→馬兵、双炮→雙炮 |
+   | `level` | `difficulty` 轉繁體：入门→入門、基础→基礎、进阶→進階 |
+   | `fen`、`first` | `fen` 以空白分成兩段：第一段是 `fen`；第二段 `r`→`'red'`、`b`→`'black'` |
+   | `moves` | `maxPlayerMoves` |
+   | `lines` | `solutions` 的每一條著法陣列用空格接起來 |
+   | `source` | `source.path` + `#` + `source.sourcePly` |
+
+   其他欄位（包含排序用的 `rating`）不保留。
+3. 檔頭註解分開寫題目（CCPD，CC BY 4.0）與答案樹（xiangqi-coach，MIT）的版權聲明與修改說明，並帶入 JSON 的 `commit`（CCPD 的 commit）與 `version`；接著 `import type { EndgamePuzzle }`，再把陣列以 JSON 輸出成 `ENDGAME_PUZZLES`。
+
+重新產生後跑 `npm test`：`endgame/endgame-puzzles.spec.ts` 用本站的規則把每一條 `lines` 重播一遍（每一步合法、輪到的一方正確、最後一步之後對方被將死或困斃，不是吃王或王見王），再確認正式建置通過。題目數量或分組有變時，同步更新本節、該測試的總數與 `CLAUDE.md` 的題數。
+
 ## UI/UX 設計
 
 全站共用「木作遊戲櫃」設計系統，規格見 `docs/design-system.md` 3.4 節。
@@ -503,21 +712,25 @@ triggerAIMove()
 
 ```
 ┌ 木框 ─────────────────────────────────┐
-│ [雙人][簡單][▓中等▓][困難] [↶][◷12][⟲] │  操作列：對手｜悔棋、棋譜、重新開始（圖示鈕）
-│ ● 上一步：炮二平五                       │  訊息列：小棋子表示輪到哪一方＋提示或勝負
+│ [雙人][▓電腦▓][殘局]       [↶][◷12][⟲] │  操作列：玩法｜悔棋、棋譜、重新開始（圖示鈕）
+│ ● 你執紅先走。         [中等][改執黑]   │  訊息列：小棋子表示輪到哪一方＋提示或勝負；開局時右側是難度、換邊
 │ ╔ 紙面 ════════════════════════════╗   │
 │ ║ 1 2 3 … 9       （黑方路數，桌機）   ║   │
 │ ║ 棋盤：一張 SVG 畫格線，90 顆按鈕    ║   │
 │ ║ 九 八 七 … 一   （紅方路數，桌機）   ║   │
 │ ╚══════════════════════════════════╝   │
 └────────────────────────────────────────┘
+
+殘局時上面兩列換成：
+│ [雙人][電腦][▓殘局▓]      [←][3/75][→] │  操作列：玩法｜上一題、選題（開題目清單）、下一題
+│ ● 紅先，3 步內取勝        [提示][重來]  │  訊息列：題目目標、對錯回饋、提示；過關後是〔重來〕〔下一題〕
 ```
 
 - **格距**：`.layout` 上的 `--cell`，最大 52px，用共用的 `board-fit` 同時受視窗寬、高限制，整個棋盤（含紅方底線）不用捲動
-- **上方只有兩列**：控制項高度跟全站一樣是 `--control-h`（36px）
+- **上方只有兩列**：三種玩法都是操作列＋訊息列，控制項高度跟全站一樣是 `--control-h`（36px）；切換玩法時棋盤位置不變
 - **格線**：一張 inline SVG（`viewBox="0 0 8 9"`），含九宮斜線與炮位、兵位的小 L 角；線寬固定 1.5px
 - **點擊區**：每個交叉點都是格距 × 格距的按鈕，`aria-label` 以紅方視角唸位置（例如「紅炮，二路三」）
-- **路數**：只在桌機顯示；黑方 1～9、紅方一～九，各自由右往左數，和棋譜一致。執黑翻轉時上下對調，畫面排列剛好不變
+- **路數**：只在桌機顯示；黑方 1～9、紅方一～九，各自由右往左數，和棋譜一致。翻轉時（對電腦執黑、殘局黑先）上下對調，畫面排列剛好不變
 
 ### 棋子與標示
 
@@ -533,12 +746,35 @@ triggerAIMove()
 
 | 狀態 | 文字 |
 | ---- | ---- |
-| 開局 | 紅方先走，點棋子再點落點。／對電腦：你執紅先走…＋〔改執黑〕 |
-| 執黑開局 | 電腦先走，上一步：炮二平五＋〔改執紅〕 |
+| 開局 | 紅方先走，點棋子再點落點。／對電腦：你執紅先走。＋〔中等〕〔改執黑〕 |
+| 執黑開局 | 電腦先走，上一步：炮二平五＋〔中等〕〔改執紅〕 |
 | 一般 | 上一步：炮二平五 |
 | 將軍 | 將軍！／被將軍了，要先解將。（朱砂色） |
 | 電腦思考 | 電腦思考中… |
 | 結束 | 紅方勝：將死對方（綠色；對電腦輸時朱砂色）＋〔再來一局〕 |
+
+〔中等〕是難度鈕，寫的是目前的難度，按一下換下一個。
+
+殘局的訊息列（`endgameMessage()`）：
+
+| 狀態 | 文字 | 右側按鈕 |
+| ---- | ---- | ---- |
+| 載入題庫 | 載入題目中…（棋盤沿用原本的對局與方向） | —（按〔重試〕後的載入中：停用樣式的〔重試〕，`aria-disabled`） |
+| 載入失敗 | 題庫載入失敗，請檢查網路後再試。（朱砂色；棋盤清空，上一題／選題／下一題停用） | 〔重試〕 |
+| 重試仍失敗 | 還是載入不了，請重新整理頁面。（朱砂色） | 〔重新整理〕 |
+| 離線時失敗 | 目前離線，連上網路後再按重試。（朱砂色；不累計失敗次數） | 〔重試〕 |
+| 題目 | 紅先，3 步內取勝（黑先的題目寫「黑先」）；走過之後是「紅先，還剩 2 步」 | 〔提示〕〔重來〕 |
+| 提示 | 提示：前車平五（棋盤上同時選好那顆棋） | 〔提示〕〔重來〕 |
+| 走對 | 走對了，還剩 2 步。（綠色） | 〔提示〕〔重來〕 |
+| 走錯（退回前） | 這步不在解法裡。（朱砂色；棋子還在走錯的位置，約 0.9 秒） | 〔提示〕〔重來〕 |
+| 走錯（退回後） | 這步不在解法裡，已退回。（朱砂色；留到下一個動作） | 〔提示〕〔重來〕 |
+| 點到不能走的位置 | 這步不能走，請重新選一顆棋子。 | 〔提示〕〔重來〕 |
+| 過關 | 過關！（綠色） | 〔重來〕〔下一題〕 |
+| 最後一題過關 | 過關！這是最後一題。（綠色） | 〔重來〕 |
+
+對方應著、走錯等待退回的期間，〔提示〕停用、棋盤不能點。殘局的訊息列不顯示「上一步」與「將軍！」。
+
+優先順序是載入失敗、過關、`endgameNote`（提示、走對、走錯）、`feedback`（點到不能走的位置）、題目目標。玩家每點一次棋盤就先清掉 `endgameNote` 與 `feedback`，所以新的動作一定蓋掉舊的訊息；走錯那一句短到 320px 寬加回合圓點也在兩行內、360px 和圓點同一行。
 
 ### 棋譜
 
@@ -551,30 +787,30 @@ triggerAIMove()
 
 1. **OnPush 變更檢測** - 只在 Signal 變化時檢測
 2. **Computed Signals** - 自動記憶化，避免重複計算
-3. **LRU 快取** - 快取移動計算結果
-4. **Board 快取** - 快取王位置和棋子列表
-5. **Alpha-Beta 剪枝** - 減少搜尋節點數
+3. **Alpha-Beta 剪枝** - 減少搜尋節點數
+4. **殘局題庫延遲載入** - `endgame-puzzles.ts`（約 145KB）用動態 import，第一次進殘局才下載；載入失敗可重試，重試仍失敗改給重新整理
 
-### LRU 快取系統
+合法落點不快取：只在玩家點棋子時算一次，幾微秒，快取的維護成本比省下的多（見「遊戲服務」）。
 
-```typescript
-class LRUCache<K, V> {
-  constructor(capacity: number);
-  get(key: K): V | undefined;
-  set(key: K, value: V): void;
-  clear(): void;
-}
-```
+### 建置預算
 
-用於快取：
+`angular.json` 的 `anyComponentStyle` 預算是警告 8kB、錯誤 12kB（加入殘局模式時由 6kB／8kB 調高）。這個設定全專案的元件共用。
 
-- 合法移動計算結果
-- 棋盤評估分數
-- 搜尋結果
+### 測試
 
-### 測試友善
+`npm test`（Jest）。象棋相關的測試都放在被測檔案旁邊：
 
-所有核心邏輯都是純函數，易於單元測試：
+| 檔案 | 內容 |
+| ---- | ---- |
+| `chinese-chess.service.spec.ts` | 帥將落點（被仕擋住、卒貼身時的逃路）、換了盤面不會拿到舊落點；對照用的合法棋是獨立算法（在複製的棋盤上走一步，再問 `isInCheck`、`wouldKingsFaceEachOther`） |
+| `utils/chinese-chess-notation.spec.ts` | 記譜：紅黑基本寫法、前／後（第 67、74、63、42 題的提示）、三顆與四五顆兵 |
+| `chinese-chess.spec.ts` | 元件：進出殘局保存對局（含輪到電腦時接著想、題庫載入中就離開、載入失敗後離開、雙人進殘局後從「電腦」離開時電腦接著走、執黑時載入中與還原後的棋盤方向）、題庫載入失敗與重試（重試仍失敗改成重新整理、離線時不累計也不給重新整理、顯示重新整理後才斷線、題庫資料有問題或是空的也走失敗流程、重試中與成功後的焦點、晚到的舊失敗不算）、進度只讀一次、提示選子、走錯訊息（退回前後兩句）、新動作蓋掉舊訊息、還剩 N 步、過關後焦點、換題與重來後焦點交給棋盤 |
+| `endgame/endgame-utils.spec.ts` | FEN、ICCS、解法樹、進度讀寫 |
+| `endgame/endgame-puzzles.spec.ts` | 用本站規則重播 75 題、4232 條解法（約 1 秒） |
+
+元件測試從 DOM 點擊驅動，計時器用 `fakeAsync`／`tick`；元件要在測試自己的 `fakeAsync` 裡建立，計時器才會被推進。題庫載入、重新整理、有沒有網路都用 `InjectionToken` 注入（`ENDGAME_PUZZLE_LOADER`、`PAGE_RELOAD`、`IS_ONLINE`，定義在 `chinese-chess.ts`，附 factory），測試用 `providers` 換成成功、失敗或等待中的載入函式、`jest.fn()` 與可以切換的連線狀態，不改元件的私有欄位；三個 factory 的預設值另有一個頂層 describe 測（真的動態載入 75 題、呼叫 `location.reload`、讀 `navigator.onLine`，沒有 `defaultView` 時不丟例外）。電腦走子在 `setTimeout` 裡用原生 `await` 等引擎，fakeAsync 推不動，「從電腦離開時電腦接著走」那一條用真的計時器（約 0.6 秒）。
+
+核心邏輯都是純函數，易於單元測試：
 
 ```typescript
 // 範例：測試馬的走法
@@ -670,19 +906,18 @@ export const OPENING_MOVES = {
 | ------------ | ----- | ----------- | --------- | ------------- |
 | 架構層級     | 6 層  | 6 層        | 6 層      | 7+ 層         |
 | 複雜度       | 低    | 中          | 中        | 高            |
-| AI 系統      | ✗     | ✗           | ✗         | ✅ (XQWLight) |
-| 使用 Service | ✅    | ✅          | ✅        | ✅            |
-| Signal-based | ✅    | ✅          | ✅        | ✅            |
-| OnPush       | ✅    | ✅          | ✅        | ✅            |
-| 純函數設計   | ✅    | ✅          | ✅        | ✅            |
-| SSR 支援     | ✅    | ✅          | ✅        | ✅            |
-| 快取系統     | ✗     | ✗           | ✗         | ✅ (LRU)      |
-| 開局庫       | ✗     | ✗           | ✗         | ✅            |
+| AI 系統      | 無    | 無          | 無        | 有（XQWLight） |
+| 使用 Service | 有    | 有          | 有        | 有            |
+| Signal-based | 是    | 是          | 是        | 是            |
+| OnPush       | 是    | 是          | 是        | 是            |
+| 純函數設計   | 是    | 是          | 是        | 是            |
+| SSR 支援     | 是    | 是          | 是        | 是            |
+| 開局庫       | 無    | 無          | 無        | 有            |
 
 ## 未來改進方向
 
 - [ ] 支援線上對戰（WebSocket）
-- [ ] 加入殘局練習模式
+- [x] 加入殘局練習模式（見「殘局模式」）
 - [ ] AI 自我學習（強化學習）
 - [ ] 完整的單元測試覆蓋率
 - [ ] E2E 測試
@@ -697,5 +932,7 @@ export const OPENING_MOVES = {
 - [XQWLight 引擎](https://www.xqbase.com/computer/xqwlight.htm)
 - [中國象棋規則](https://zh.wikipedia.org/wiki/中國象棋)
 - [Alpha-Beta 剪枝演算法](https://en.wikipedia.org/wiki/Alpha–beta_pruning)
-- [Angular 20 最佳實踐](https://angular.dev/best-practices)
+- [Chinese Chess Practical Dataset (CCPD)](https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset) - 殘局題目的來源，CC BY 4.0
+- [xiangqi-coach](https://github.com/Amadeus-ddc/xiangqi-coach) - 殘局答案樹（`ccpd-puzzles.json`），MIT
+- [Angular 最佳實踐](https://angular.dev/best-practices)
 - [Angular Signals 指南](https://angular.dev/guide/signals)

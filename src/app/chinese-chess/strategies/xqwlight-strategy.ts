@@ -12,6 +12,7 @@ import {
   evaluatePawnAdvancement,
   evaluateMobility,
 } from '../utils/chinese-chess-config';
+import { debugLog } from '../utils/debug-log';
 
 interface MoveScore {
   move: { from: Position; to: Position };
@@ -44,7 +45,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
   }
 
   async makeMove(gameState: GameState): Promise<AIStrategyResult | null> {
-    console.log(`🔥 使用 XQWLight 專業引擎 (深度${this.searchDepth})...`);
+    debugLog(`使用 XQWLight 專業引擎 (深度${this.searchDepth})...`);
     this.startTime = Date.now();
     this.nodeCount = 0;
 
@@ -53,11 +54,11 @@ export class XQWLightStrategy extends BaseAIStrategy {
       const elapsed = Date.now() - this.startTime;
 
       if (result) {
-        console.log(
-          `🏆 XQWLight 分析完成: ${elapsed}ms, 搜索${this.nodeCount}個節點, 評分=${result.score}`
+        debugLog(
+          `XQWLight 分析完成: ${elapsed}ms, 搜索${this.nodeCount}個節點, 評分=${result.score}`
         );
-        console.log(
-          `🎯 選擇移動: (${result.move.from.x},${result.move.from.y}) -> (${result.move.to.x},${result.move.to.y})`
+        debugLog(
+          `選擇移動: (${result.move.from.x},${result.move.from.y}) -> (${result.move.to.x},${result.move.to.y})`
         );
 
         return {
@@ -69,7 +70,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
       }
 
       // 如果搜尋失敗，使用簡單策略
-      console.warn('⚠️ XQWLight 搜索失敗，使用簡單策略');
+      console.warn('XQWLight 搜索失敗，使用簡單策略');
       const fallbackMove = this.getFallbackMove(gameState);
       if (fallbackMove) {
         return {
@@ -82,18 +83,18 @@ export class XQWLightStrategy extends BaseAIStrategy {
 
       return null;
     } catch (error) {
-      console.error('❌ XQWLight 策略執行失敗:', error);
+      console.error('XQWLight 策略執行失敗:', error);
       return null;
     }
   }
 
   getThinkingDescription(): string {
-    return `🔥 XQWLight 專業引擎正在深度分析 (${this.searchDepth}層)...`;
+    return `XQWLight 專業引擎正在深度分析 (${this.searchDepth}層)...`;
   }
 
   setDifficulty(difficulty: 'easy' | 'medium' | 'hard'): void {
     this.searchDepth = XQWLIGHT_CONFIG.DEPTHS[difficulty];
-    console.log(`🔥 XQWLight 引擎難度設置: ${difficulty} (深度=${this.searchDepth})`);
+    debugLog(`XQWLight 引擎難度設置: ${difficulty} (深度=${this.searchDepth})`);
   }
 
   // ==========================================
@@ -272,7 +273,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
         }
 
         // 機動性評估 (XQWLight 風格)
-        const moveCount = PieceMovesManager.getPieceMoves(piece, gameState.board, false).length;
+        const moveCount = PieceMovesManager.getPieceMoves(piece, gameState.board).length;
         pieceScore += evaluateMobility(piece.type, moveCount);
 
         if (piece.color === PlayerColor.BLACK) {

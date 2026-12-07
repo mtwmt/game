@@ -5,6 +5,7 @@ import { GeminiAIStrategy } from './gemini-ai-strategy';
 import { XQWLightStrategy } from './xqwlight-strategy';
 import { ChessDBStrategy } from './chessdb-strategy';
 import { ChineseChessService } from '../chinese-chess.service';
+import { debugLog } from '../utils/debug-log';
 
 @Injectable({
   providedIn: 'root',
@@ -35,7 +36,7 @@ export class StrategyService {
   }
 
   async executeAIMove(gameState: GameState): Promise<{ from: Position; to: Position } | null> {
-    console.log(`🧠 AI開始思考...`);
+    debugLog(`AI開始思考...`);
     const startTime = Date.now();
 
     try {
@@ -45,37 +46,37 @@ export class StrategyService {
       );
 
       for (const strategy of enabledStrategies) {
-        console.log(`🎯 嘗試策略: ${strategy.name}`);
+        debugLog(`嘗試策略: ${strategy.name}`);
 
         const isAvailable = await strategy.isAvailable();
         if (!isAvailable) {
-          console.log(`⚠️ 策略 ${strategy.name} 不可用，嘗試下一個...`);
+          debugLog(`策略 ${strategy.name} 不可用，嘗試下一個...`);
           continue;
         }
 
         const result = await strategy.makeMove(gameState);
         if (result) {
           const elapsed = Date.now() - startTime;
-          console.log(`✅ 策略 ${strategy.name} 決策成功: ${elapsed}ms`);
-          console.log(
-            `🏆 選擇移動: (${result.from.x},${result.from.y}) -> (${result.to.x},${result.to.y})`
+          debugLog(`策略 ${strategy.name} 決策成功: ${elapsed}ms`);
+          debugLog(
+            `選擇移動: (${result.from.x},${result.from.y}) -> (${result.to.x},${result.to.y})`
           );
 
           if (result.analysis) {
-            console.log(`📊 分析: ${result.analysis}`);
+            debugLog(`分析: ${result.analysis}`);
           }
 
           return { from: result.from, to: result.to };
         }
 
-        console.log(`❌ 策略 ${strategy.name} 未能提供有效移動`);
+        debugLog(`策略 ${strategy.name} 未能提供有效移動`);
       }
 
       // 所有策略都失敗，使用緊急備案
-      console.log('🎲 使用隨機移動作為最後備案...');
+      debugLog('使用隨機移動作為最後備案...');
       return this.getEmergencyMove(gameState);
     } catch (error) {
-      console.error('🤖 AI思考出錯:', error);
+      console.error('AI思考出錯:', error);
       return this.getEmergencyMove(gameState);
     }
   }
@@ -97,17 +98,17 @@ export class StrategyService {
   // 策略控制方法
   setChessDBEnabled(enabled: boolean): void {
     this.enabledStrategies.chessdb = enabled;
-    console.log(`☁️ ChessDB 雲庫策略: ${enabled ? '啟用' : '停用'}`);
+    debugLog(`ChessDB 雲庫策略: ${enabled ? '啟用' : '停用'}`);
   }
 
   setGeminiEnabled(enabled: boolean): void {
     this.enabledStrategies.gemini = enabled;
-    console.log(`🤖 Gemini AI 策略: ${enabled ? '啟用' : '停用'}`);
+    debugLog(`Gemini AI 策略: ${enabled ? '啟用' : '停用'}`);
   }
 
   setXQWLightEnabled(enabled: boolean): void {
     this.enabledStrategies.xqwlight = enabled;
-    console.log(`🔥 XQWLight 專業引擎: ${enabled ? '啟用' : '停用'}`);
+    debugLog(`XQWLight 專業引擎: ${enabled ? '啟用' : '停用'}`);
   }
 
   // 設置 AI 模式
@@ -115,20 +116,20 @@ export class StrategyService {
     switch (mode) {
       case 'chessdb-only':
         this.enabledStrategies = { chessdb: true, xqwlight: false, gemini: false };
-        console.log('☁️ AI 模式: 僅使用 ChessDB 雲庫 (最強)');
+        debugLog('AI 模式: 僅使用 ChessDB 雲庫 (最強)');
         break;
       case 'xqwlight-only':
         this.enabledStrategies = { chessdb: false, xqwlight: true, gemini: false };
-        console.log('🔥 AI 模式: 僅使用 XQWLight 引擎');
+        debugLog('AI 模式: 僅使用 XQWLight 引擎');
         break;
       case 'gemini-only':
         this.enabledStrategies = { chessdb: false, xqwlight: false, gemini: true };
-        console.log('🤖 AI 模式: 僅使用 Gemini AI (實驗性)');
+        debugLog('AI 模式: 僅使用 Gemini AI (實驗性)');
         break;
       case 'auto':
       default:
         this.enabledStrategies = { chessdb: true, xqwlight: true, gemini: false };
-        console.log('⚡ AI 模式: 自動 (ChessDB → XQWLight)');
+        debugLog('AI 模式: 自動 (ChessDB → XQWLight)');
         break;
     }
   }
@@ -141,7 +142,7 @@ export class StrategyService {
     // 設定 XQWLight 難度
     this.xqwlightStrategy.setDifficulty(difficulty);
 
-    console.log(`🎯 全局難度設置為: ${difficulty} (ChessDB + XQWLight)`);
+    debugLog(`全局難度設置為: ${difficulty} (ChessDB + XQWLight)`);
   }
 
   // 獲取當前思考狀態
@@ -151,7 +152,7 @@ export class StrategyService {
     );
 
     const activeStrategy = enabledStrategies[0];
-    return activeStrategy?.getThinkingDescription() || '🎲 AI正在選擇移動...';
+    return activeStrategy?.getThinkingDescription() || 'AI正在選擇移動...';
   }
 
   // 獲取策略狀態

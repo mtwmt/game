@@ -23,7 +23,7 @@ $piece-hi: #fffaf0;
   }
 }
 
-// 操作列：對手｜悔棋、棋譜、重新開始
+// 操作列：玩法｜對局時悔棋、棋譜、重新開始；殘局時上一題、選題、下一題
 .controls {
   display: flex;
   align-items: center;
@@ -40,7 +40,7 @@ $piece-hi: #fffaf0;
   gap: 4px;
 }
 
-// 棋譜鈕：圖示＋步數；很窄的螢幕放不下四個對手選項時只留圖示（步數仍在 aria-label 與棋譜彈窗裡）
+// 棋譜鈕：圖示＋步數；很窄的螢幕放不下三個玩法選項加三顆按鈕時只留圖示（步數仍在 aria-label 與棋譜彈窗裡）
 .history-btn {
   width: auto;
   padding-inline: 8px;
@@ -53,6 +53,12 @@ $piece-hi: #fffaf0;
       display: none;
     }
   }
+}
+
+// 殘局的選題鈕：顯示「3/75」
+.puzzle-btn {
+  padding-inline: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 // 訊息列開頭的小棋子：輪到哪一方
@@ -261,4 +267,71 @@ $corner-marks: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
   margin: 0;
   font-size: 13px;
   color: var(--color-wood-hi);
+}
+
+// ── 殘局題目清單（彈窗內，紙底） ──
+.puzzle-group {
+  margin-bottom: 16px;
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+.puzzle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--control-h), 1fr));
+  gap: 6px;
+}
+
+.puzzle-item {
+  @include sand-raised;
+  height: var(--control-h);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  @include focus-ring(var(--color-ink));
+
+  &:hover {
+    background: var(--color-sand-hover);
+  }
+}
+
+// 已過關：木色底、粉筆白字
+.puzzle-item--solved {
+  @include raised(var(--color-wood-hi), var(--color-sand-lo), var(--color-wood));
+  color: var(--color-chalk);
+
+  &:hover {
+    background: var(--color-wood-hi);
+  }
+}
+
+// 目前這一題：格子裡面一圈內框（字的顏色），和畫在格子外面的鍵盤焦點框分得開
+.puzzle-item--current {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 2px solid currentColor;
+    pointer-events: none;
+  }
+}
+
+.puzzle-credit {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-wood-hi);
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
 }

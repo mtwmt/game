@@ -47,3 +47,6 @@ Thumbs.db
 
 # UI 評估用的截圖、模擬圖（只留在本機）
 /docs/ui-review/
+
+# Python
+__pycache__/
