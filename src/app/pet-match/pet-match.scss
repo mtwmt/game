@@ -158,7 +158,18 @@ $timebar-height: 8px;
   }
 }
 
+// 換一個 animation-name，瀏覽器才會重新播放（內容和 hint-blink 相同）
+.tile--hint-again {
+  animation-name: hint-blink-again;
+}
+
 @keyframes hint-blink {
+  50% {
+    outline-color: transparent;
+  }
+}
+
+@keyframes hint-blink-again {
   50% {
     outline-color: transparent;
   }

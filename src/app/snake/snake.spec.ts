@@ -101,7 +101,9 @@ describe('Snake', () => {
   it('一開始等待開始：蛇在起點、分數為零', () => {
     createSnake();
 
-    expect(message()).toContain('按「開始」');
+    // 開始鈕只有圖示，訊息用同一個圖示指它
+    expect(message()).toContain('按上方');
+    expect(host.querySelector('.message app-icon')).not.toBeNull();
     expect(mainButton().getAttribute('aria-label')).toBe('開始');
     expect(textOf('.counter')).toEqual(['分數 0000', '長度 001']);
     expect(dots()).toHaveLength(boardSize * boardSize);
@@ -126,6 +128,70 @@ describe('Snake', () => {
     press('ArrowDown');
     advance(1);
     expect(indexOfDot('head')).toBe(cellIndex({ x: START.x + 1, y: START.y - 2 }));
+  }));
+
+  it('同一步內連按上、左：依序在兩步生效，不會直接掉頭', fakeAsync(() => {
+    createSnake();
+    press(' ');
+    advance(1);
+
+    press('ArrowUp');
+    press('ArrowLeft');
+    advance(1);
+    expect(indexOfDot('head')).toBe(cellIndex({ x: START.x + 1, y: START.y - 1 }));
+    advance(1);
+    expect(indexOfDot('head')).toBe(cellIndex({ x: START.x, y: START.y - 1 }));
+  }));
+
+  it('蛇有身體時同一步內連按兩鍵，不會撞到自己', fakeAsync(() => {
+    generateFood.mockReturnValueOnce({ x: START.x + 1, y: START.y });
+    createSnake();
+    press(' ');
+    advance(1);
+    expect(countOfDot('body')).toBe(1);
+
+    press('ArrowUp');
+    press('ArrowLeft');
+    advance(2);
+
+    expect(countOfDot('crash')).toBe(0);
+    expect(indexOfDot('head')).toBe(cellIndex({ x: START.x, y: START.y - 1 }));
+  }));
+
+  it('排隊中的方向也不能反向：上之後的下會被忽略', fakeAsync(() => {
+    createSnake();
+    press(' ');
+    press('ArrowUp');
+    press('ArrowDown');
+    advance(2);
+
+    expect(indexOfDot('head')).toBe(cellIndex({ x: START.x, y: START.y - 2 }));
+  }));
+
+  it('離開頁面再回來，上一局還沒走的方向不會留到新的一局', fakeAsync(() => {
+    createSnake();
+    press(' ');
+    press('ArrowUp');
+    fixture.destroy();
+
+    createSnake();
+    press(' ');
+    advance(1);
+    expect(indexOfDot('head')).toBe(cellIndex({ x: START.x + 1, y: START.y }));
+  }));
+
+  it('暫停會丟掉還沒走的轉向，繼續後照原方向走', fakeAsync(() => {
+    createSnake();
+    press(' ');
+    advance(1);
+
+    press('ArrowUp');
+    press('ArrowLeft');
+    press(' ');
+    press(' ');
+    advance(2);
+
+    expect(indexOfDot('head')).toBe(cellIndex({ x: START.x + 3, y: START.y }));
   }));
 
   it('暫停時蛇不動，再按空白鍵繼續', fakeAsync(() => {
@@ -186,7 +252,7 @@ describe('Snake', () => {
     expect(indexOfDot('crash')).toBe(cellIndex({ x: boardSize - 1, y: START.y }));
 
     press(' ');
-    expect(message()).toContain('按「開始」');
+    expect(message()).toContain('按上方');
     expect(indexOfDot('head')).toBe(cellIndex(START));
     expect(countOfDot('crash')).toBe(0);
   }));

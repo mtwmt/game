@@ -87,6 +87,7 @@
           class="tile"
           [class.tile--selected]="cell.selected"
           [class.tile--hint]="cell.hint"
+          [class.tile--hint-again]="cell.hint && hintAgain()"
           [attr.aria-label]="cell.label"
           [attr.aria-pressed]="cell.selected"
           [disabled]="!isPlaying()"

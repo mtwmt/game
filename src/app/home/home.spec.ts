@@ -8,6 +8,19 @@ describe('Home', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
+  it('每張遊戲卡都有常駐的進入圖示，不影響連結名稱', () => {
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    const tiles = (fixture.nativeElement as HTMLElement).querySelectorAll('a.game-tile');
+
+    expect(tiles).toHaveLength(4);
+    tiles.forEach((tile) => {
+      expect(tile.querySelector('app-icon.game-go svg')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    fixture.destroy();
+  });
+
   it('標題列有 GitHub Star 和贊助鈕、沒有首頁鈕；遊戲列表下方的大贊助區保留', () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();

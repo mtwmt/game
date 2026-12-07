@@ -204,6 +204,7 @@ export class PetMatchService {
 
     // 根據關卡類型應用重力效果
     this.applyLevelGravity(currentState);
+    this.dropBlockedHint(currentState);
 
     // 更新狀態
     currentState.score += GAME_CONSTANTS.MATCH_SCORE;
@@ -284,6 +285,8 @@ export class PetMatchService {
     }
 
     currentState.totalShufflesUsed++;
+    // 牌全部換過了，原本標示的那一對不算數，提示鈕要能再用
+    this.clearHint(currentState);
     this.gameState.set({ ...currentState });
 
     // 重排後再次檢查是否有可用移動
@@ -332,9 +335,22 @@ export class PetMatchService {
    */
   hideHint(): void {
     const currentState = this.gameState();
-    currentState.hintTiles = [];
-    currentState.showHint = false;
+    this.clearHint(currentState);
     this.gameState.set({ ...currentState });
+  }
+
+  private clearHint(state: GameState): void {
+    state.hintTiles = [];
+    state.showHint = false;
+  }
+
+  /** 消牌補位之後，提示的那一對可能被擋住了：連不起來就收掉提示 */
+  private dropBlockedHint(state: GameState): void {
+    if (!state.showHint) return;
+    const [first, second] = state.hintTiles;
+    if (!this.pathfinding.findPath(first.position, second.position, state.board, state.width, state.height)) {
+      this.clearHint(state);
+    }
   }
 
   /**

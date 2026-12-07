@@ -169,7 +169,7 @@ export class Minesweeper implements OnInit, OnDestroy {
     return options[(index + 1) % options.length];
   });
 
-  // 獲勝後第二個按鈕的文字
+  // 獲勝後第二個按鈕的文字（說明按了會用哪個難度開新局）
   protected readonly nextDifficultyLabel = computed(() => {
     const next = this.nextDifficulty();
     const name = this.getDifficultyName(next);

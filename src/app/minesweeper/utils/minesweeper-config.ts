@@ -79,12 +79,23 @@ const MOBILE_EXPERT_BOARD_CONFIG: Partial<BoardCalculatorConfig> = {
   paddingVertical: CELL_SIZE.MOBILE_VERTICAL_GUTTER,
 };
 
+/**
+ * 手機專家級的下限：和中級（11×11、20 雷）同寬、多一列
+ * 矮或窄的螢幕用 34px 格子算出來的盤面會比中級小，這時改用下限，格子由 board-fit 縮小
+ */
+const MOBILE_EXPERT_MIN_BOARD = { width: 11, height: 12, mineCount: 23 } as const;
+
 // 動態計算最適棋盤配置
 export function calculateOptimalMobileBoard(
   screenWidth: number,
   screenHeight: number
 ): { width: number; height: number; mineCount: number } {
   const board = calculateOptimalBoard(screenWidth, screenHeight, MOBILE_EXPERT_BOARD_CONFIG);
+
+  const { width, height } = MOBILE_EXPERT_MIN_BOARD;
+  if (board.width * board.height < width * height) {
+    return { ...MOBILE_EXPERT_MIN_BOARD };
+  }
 
   return {
     width: board.width,

@@ -12,6 +12,7 @@ export const GAME_CONFIG = {
   initialSnakeLength: 1,   // 初始蛇身長度
   scorePerFood: 10,        // 每個食物的分數
   minSwipeDistance: 30,    // 最小滑動距離 (px)
+  directionQueueSize: 2,   // 最多先記幾個還沒走的轉向
 } as const;
 
 /**

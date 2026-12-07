@@ -76,13 +76,8 @@
       </span>
       <span class="message-actions">
         <button type="button" class="btn btn--primary" (click)="resetGame()">再玩一次</button>
-        <button
-          type="button"
-          class="btn btn--secondary"
-          [attr.aria-label]="nextDifficultyLabel()"
-          (click)="setDifficulty(nextDifficulty())"
-        >
-          {{ getDifficultyName(nextDifficulty()) }}
+        <button type="button" class="btn btn--secondary" (click)="setDifficulty(nextDifficulty())">
+          {{ nextDifficultyLabel() }}
         </button>
       </span>
       }

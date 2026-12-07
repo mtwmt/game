@@ -110,6 +110,7 @@ export const GAME_CONFIG = {
   initialSnakeLength: 1,      // 初始蛇身長度
   scorePerFood: 10,           // 每個食物的分數
   minSwipeDistance: 30,       // 最小滑動距離 (觸控控制)
+  directionQueueSize: 2,      // 最多先記幾個還沒走的轉向
 } as const;
 
 export const INITIAL_POSITIONS = {
@@ -211,8 +212,8 @@ export class SnakeService {
 
 **狀態更新流程：**
 
-1. 使用者輸入 → `setDirection()`
-2. Timer tick → `moveSnake()`
+1. 使用者輸入 → `setDirection()`：放進方向佇列（和佇列最後一個或目前走向比較，相同或反向就忽略）
+2. Timer tick → `moveSnake()`：每一步從佇列取一個方向，同一步內連按兩鍵會分兩步走；暫停時丟掉還沒走的轉向
 3. 執行移動邏輯 → `SnakeLogic.executeMove()`
 4. 更新狀態 → `gameState.update()`
 5. Component 自動重新渲染 (OnPush + Signals)
@@ -265,7 +266,7 @@ protected readonly score = computed(() => this.gameState().score);
 protected readonly gameOver = computed(() =>
   SnakeValidation.isGameOver(this.gameState().gameStatus)
 );
-// 每一格的狀態：empty／food／body／head／crash
+// 每一格的狀態：empty／food／body／head／crash（crash 畫成叉，和方塊食物區分）
 protected readonly cells = computed<CellState[]>(() => ...);
 // 狀態列中間按鈕的圖示與文字
 protected readonly mainAction = computed(() => ...);

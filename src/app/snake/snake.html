@@ -38,8 +38,10 @@
       @switch (gameStatus()) {
       @case (GameStatus.WAITING) {
       <span>
-        <span class="only-mouse">按「開始」或空白鍵，方向鍵轉向</span>
-        <span class="only-touch">按「開始」，用下方按鍵或在棋盤上滑動</span>
+        <!-- 開始鈕只有圖示，這裡用同一個圖示指它 -->
+        按上方<app-icon name="play" class="mx-1" /><span class="sr-only">開始鈕</span>
+        <span class="only-mouse">或空白鍵開始，方向鍵轉向</span>
+        <span class="only-touch">開始，用下方按鍵或滑動轉向</span>
       </span>
       }
       @case (GameStatus.PAUSED) {

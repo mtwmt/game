@@ -28,9 +28,9 @@
   @include frame;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   height: 100%;
-  padding: 12px;
+  padding: 12px 10px;
   color: var(--color-chalk);
   text-decoration: none;
   touch-action: manipulation;
@@ -38,6 +38,7 @@
 
   @media (min-width: 720px) {
     gap: 16px;
+    padding: 12px;
   }
 
   &:hover {
@@ -58,13 +59,15 @@
   flex-shrink: 0;
   width: 96px;
 
+  // 剛過兩欄斷點時卡片窄，縮圖跟著縮，文字欄才放得下
   @media (min-width: 720px) {
-    width: 160px;
+    width: min(160px, 18vw);
   }
 }
 
 .game-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
@@ -85,6 +88,12 @@
 .game-meta {
   font-size: 13px;
   color: var(--color-chalk-faint);
+}
+
+// 常駐的「點了會進入遊戲」線索（手機沒有 hover）
+.game-go {
+  font-size: 16px;
+  color: var(--color-honey);
 }
 
 .comments {

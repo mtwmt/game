@@ -1,6 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, PLATFORM_ID, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Icon } from '../shared/components/icon/icon';
 import { GameHeader } from '../shared/components/game-header/game-header';
 import { Sponsor } from '../shared/components/sponsor/sponsor';
 import { GameThumb, GameThumbKind } from './game-thumb/game-thumb';
@@ -21,7 +22,7 @@ interface Game {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, GameHeader, GameThumb, Sponsor],
+  imports: [RouterLink, GameHeader, GameThumb, Icon, Sponsor],
   templateUrl: './home.html',
   styleUrl: './home.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

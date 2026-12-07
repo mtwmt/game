@@ -5,6 +5,7 @@ import { PetMatch } from './pet-match';
 import { Tile } from './pet-match.interface';
 import { GAME_CONFIG } from './utils/pet-match-config';
 import { PetMatchLogic } from './utils/pet-match-logic';
+import { PetMatchPathfinding } from './utils/pet-match-pathfinding';
 
 /** 秒數轉成畫面上的 mm:ss */
 const clock = (seconds: number) =>
@@ -82,6 +83,85 @@ describe('PetMatch', () => {
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute('href')).toBe(SPONSOR_LINK.href);
     expect(host.querySelector('app-sponsor')).toBeNull();
+
+    fixture.destroy();
+  }));
+
+  const tiles = () => Array.from(host.querySelectorAll<HTMLButtonElement>('.board .tile'));
+  const hinted = () => Array.from(host.querySelectorAll<HTMLButtonElement>('.board .tile--hint'));
+  const controlButton = (text: string) =>
+    Array.from(host.querySelectorAll<HTMLButtonElement>('.controls .btn')).find((b) => b.textContent!.includes(text))!;
+  const click = (el: HTMLElement) => {
+    el.click();
+    fixture.detectChanges();
+  };
+
+  it('提示亮著時沒消牌就重排：提示仍然能用，標出新的一對並扣一次', fakeAsync(() => {
+    createPetMatch();
+    click(controlButton('提示'));
+    expect(hinted()).toHaveLength(2);
+
+    click(controlButton('重排'));
+    expect(hinted()).toHaveLength(0);
+    expect(controlButton('提示').textContent).toContain('4');
+
+    click(controlButton('提示'));
+    expect(hinted()).toHaveLength(2);
+    expect(controlButton('提示').textContent).toContain('3');
+    expect(message()).toContain('虛線框');
+
+    fixture.destroy();
+  }));
+
+  it('提示框還在時再按提示：同一對重閃一次，不再扣次數', fakeAsync(() => {
+    createPetMatch();
+    click(controlButton('提示'));
+    const pair = hinted();
+    // 閃爍靠切換這個 class 重新播放
+    const replayClass = () => pair.map((t) => t.classList.contains('tile--hint-again'));
+    expect(replayClass()).toEqual([false, false]);
+    advance(2500);
+
+    click(controlButton('提示'));
+    expect(hinted()).toEqual(pair);
+    expect(replayClass()).toEqual([true, true]);
+    expect(message()).toContain('不扣次數');
+    expect(controlButton('提示').textContent).toContain('4');
+
+    click(controlButton('提示'));
+    expect(replayClass()).toEqual([false, false]);
+    expect(controlButton('提示').textContent).toContain('4');
+
+    fixture.destroy();
+  }));
+
+  it('消掉別的一對後，提示的那一對連不起來了：收掉提示框', fakeAsync(() => {
+    // 左上角三對相鄰的牌；提示會標第一對
+    jest.spyOn(PetMatchLogic.prototype, 'initializeBoard').mockImplementation((width: number, height: number) =>
+      Array.from({ length: height }, (_, y) =>
+        Array.from({ length: width }, (_, x): Tile | null =>
+          y === 0 && x < 6 ? { id: x, petType: Math.floor(x / 2), position: { x, y }, selected: false } : null
+        )
+      )
+    );
+    createPetMatch();
+    click(controlButton('提示'));
+    expect(hinted()).toEqual(tiles().slice(0, 2));
+
+    // 模擬補位之後第一對被擋住
+    const findPath = PetMatchPathfinding.prototype.findPath;
+    jest.spyOn(PetMatchPathfinding.prototype, 'findPath').mockImplementation(function (
+      this: PetMatchPathfinding,
+      ...args: Parameters<PetMatchPathfinding['findPath']>
+    ) {
+      return args[0].y === 0 && args[0].x < 2 ? null : findPath.apply(this, args);
+    });
+    click(tiles()[2]);
+    click(tiles()[3]);
+
+    expect(message()).toContain('消掉一對');
+    expect(hinted()).toHaveLength(0);
+    advance(1000);
 
     fixture.destroy();
   }));

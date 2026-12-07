@@ -107,6 +107,64 @@ describe('Minesweeper', () => {
     fixture.destroy();
   }));
 
+  describe('手機直向：三個難度由易到難', () => {
+    const original = { width: window.innerWidth, height: window.innerHeight };
+    const setViewport = (width: number, height: number) => {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+    };
+    afterEach(() => setViewport(original.width, original.height));
+
+    it.each([
+      [320, 480],
+      [320, 568],
+      [360, 640],
+      [375, 553],
+      [375, 667],
+      [390, 844],
+      [414, 896],
+      [767, 1024],
+    ])('%i×%i：格數、地雷數都遞增，中級維持 11×11', (width, height) => {
+      setViewport(width, height);
+      createMinesweeper();
+      const boards = Array.from(
+        host.querySelectorAll<HTMLInputElement>('input[name="minesweeper-difficulty"]')
+      ).map((radio) => {
+        radio.click();
+        render();
+        return {
+          cells: cells().length,
+          mines: Number(host.querySelector('.counter[title="剩餘地雷"] > span:last-child')!.textContent),
+        };
+      });
+
+      const [beginner, intermediate, expert] = boards;
+      expect(intermediate).toEqual({ cells: 121, mines: 20 });
+      expect(intermediate.cells).toBeGreaterThan(beginner.cells);
+      expect(intermediate.mines).toBeGreaterThan(beginner.mines);
+      expect(expert.cells).toBeGreaterThan(intermediate.cells);
+      expect(expert.mines).toBeGreaterThan(intermediate.mines);
+
+      fixture.destroy();
+    });
+  });
+
+  it('過關後的第二顆按鈕寫出動作與難度，按了用那個難度開新局', fakeAsync(() => {
+    createMinesweeper();
+    playUntilOneCellLeft();
+    revealLastCell();
+    const next = () => host.querySelectorAll<HTMLButtonElement>('.message-actions .btn')[1];
+    expect(next().textContent!.trim()).toBe('挑戰中級');
+    expect(next().hasAttribute('aria-label')).toBe(false);
+
+    next().click();
+    render();
+    expect(cells()).toHaveLength(16 * 16);
+    expect(message()).toContain('點任一格開始');
+
+    fixture.destroy();
+  }));
+
   it('一局進行中打開規則，計時停住；關掉後繼續', fakeAsync(() => {
     createMinesweeper();
     startGame();

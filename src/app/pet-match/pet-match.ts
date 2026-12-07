@@ -83,6 +83,8 @@ export class PetMatch implements OnInit, OnDestroy {
   private readonly selectedIds = signal<readonly number[]>([]);
   /** 配對成功時短暫顯示的連線 */
   protected readonly path = signal<readonly PathSegment[] | null>(null);
+  /** 提示重閃：每切換一次，虛線框重新閃一輪 */
+  protected readonly hintAgain = signal(false);
   /** 遊戲進行中的回饋文字；結束狀態的文字由 message() 決定 */
   private readonly feedback = signal('');
 
@@ -279,6 +281,12 @@ export class PetMatch implements OnInit, OnDestroy {
 
   protected useHint() {
     this.selectedIds.set([]);
+    // 提示框還在（閃完也還留著）：同一對再閃一次，不扣次數
+    if (this.gameState().showHint) {
+      this.hintAgain.update((again) => !again);
+      this.feedback.set('提示：虛線框那一對，不扣次數');
+      return;
+    }
     this.petMatchService.useHint();
     this.feedback.set(this.gameState().showHint ? '提示：虛線框的那一對' : '');
   }
