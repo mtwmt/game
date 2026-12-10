@@ -599,8 +599,7 @@ export class ChineseChess implements OnInit, OnDestroy {
       description: '線上中國象棋：雙人對戰、對電腦（XQWLight 引擎，簡單／中等／困難），還有殘局練習題（實戰殺局、少子殺局與得子），在限定步數內將死對方或贏得子力。',
       keywords: '中國象棋,象棋遊戲,線上象棋,象棋AI,Chinese Chess,策略遊戲,棋類遊戲,免費象棋',
       type: 'game',
-      url: 'https://mtwmt.com/game/chinese-chess',
-      canonical: 'https://mtwmt.com/game/chinese-chess',
+      path: 'chinese-chess/',
     });
 
     this.resetGame();

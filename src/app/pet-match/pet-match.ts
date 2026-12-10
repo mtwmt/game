@@ -177,8 +177,7 @@ export class PetMatch implements OnInit, OnDestroy {
       description: '可愛寵物連連看遊戲！找出相同的寵物圖案，用最多 2 個轉彎的線連接消除。支援多種關卡和重力補位效果，考驗你的眼力和策略。免費線上玩，支援手機電腦！',
       keywords: '連連看,寵物連連看,益智遊戲,配對遊戲,消除遊戲,免費遊戲,線上遊戲,Match Game',
       type: 'game',
-      url: 'https://mtwmt.com/game/pet-match',
-      canonical: 'https://mtwmt.com/game/pet-match',
+      path: 'pet-match/',
     });
 
     // 盤面是亂數且依螢幕大小決定，只在瀏覽器產生；預先渲染的頁面不放盤面，避免和瀏覽器的盤面對不上
