@@ -20,11 +20,19 @@ const REPLY_DELAY = 450;
 const REVERT_DELAY = 900;
 const RED_FILES = [...CHINESE_NUMERALS.slice(0, 9)].reverse();
 
+/** 一步殺：馬後炮、重炮 */
+const BASIC: readonly EndgamePuzzle[] = [
+  { id: 'basic-1', theme: '馬炮', level: '入門', fen: '4k4/9/4N4/C8/9/9/9/9/9/4K4', first: 'red', moves: 1, lines: ['a6e6'], source: '本站自編・馬後炮' },
+  { id: 'basic-2', theme: '雙炮', level: '入門', fen: '3k5/9/9/3C5/C8/9/9/9/9/4K4', first: 'red', moves: 1, lines: ['a5d5'], source: '本站自編・重炮' },
+];
+
 describe('ChineseChess', () => {
   let fixture: ComponentFixture<ChineseChess>;
   let host: HTMLElement;
   /** 題庫的載入方式：用 providers 提供給元件，每個測試可以換成成功、失敗或等待中的版本 */
   let loadPuzzles: () => Promise<readonly EndgamePuzzle[]>;
+  /** 少子殺局用自訂題目，不跟著 eg-mates 的資料檔變動 */
+  let basicPuzzles: readonly EndgamePuzzle[];
   let reloadPage: jest.Mock;
   /** navigator.onLine 的替身：用 providers 提供給元件 */
   let online: boolean;
@@ -80,13 +88,17 @@ describe('ChineseChess', () => {
     // jsdom 沒有 scrollIntoView
     Element.prototype.scrollIntoView = jest.fn();
     loadPuzzles = () => Promise.resolve(ENDGAME_PUZZLES);
+    basicPuzzles = BASIC;
     reloadPage = jest.fn();
     online = true;
     await TestBed.configureTestingModule({
       imports: [ChineseChess],
       providers: [
         provideRouter([]),
-        { provide: ENDGAME_PUZZLE_LOADER, useValue: () => loadPuzzles() },
+        {
+          provide: ENDGAME_PUZZLE_LOADER,
+          useValue: () => loadPuzzles().then((kill) => ({ kill, basic: basicPuzzles })),
+        },
         { provide: PAGE_RELOAD, useValue: () => reloadPage() },
         { provide: IS_ONLINE, useValue: () => online },
       ],
@@ -269,7 +281,7 @@ describe('ChineseChess', () => {
       chooseMode('殘局');
       settle();
       const index = ENDGAME_PUZZLES.findIndex((p) => p.id === ROOKS_PUZZLE);
-      expect(byLabel(`選題，第 ${index + 1} 題，共 ${ENDGAME_PUZZLES.length} 題`)).toBeTruthy();
+      expect(byLabel(`選題，殺局，第 ${index + 1} 題，共 ${ENDGAME_PUZZLES.length} 題`)).toBeTruthy();
       expect(message()).toMatch(/紅先，3 步內取勝/);
     }));
   });
@@ -531,14 +543,14 @@ describe('ChineseChess', () => {
       chooseMode('殘局');
       settle();
       const index = ENDGAME_PUZZLES.findIndex((p) => p.id === ROOKS_PUZZLE);
-      expect(byLabel(`選題，第 ${index + 1} 題，共 ${ENDGAME_PUZZLES.length} 題`)).toBeTruthy();
+      expect(byLabel(`選題，殺局，第 ${index + 1} 題，共 ${ENDGAME_PUZZLES.length} 題`)).toBeTruthy();
 
       chooseMode('雙人');
       // 模擬 localStorage 不能用：存的進度不見了
       localStorage.clear();
       chooseMode('殘局');
       settle();
-      expect(byLabel(`選題，第 ${index + 1} 題，共 ${ENDGAME_PUZZLES.length} 題`)).toBeTruthy();
+      expect(byLabel(`選題，殺局，第 ${index + 1} 題，共 ${ENDGAME_PUZZLES.length} 題`)).toBeTruthy();
     }));
   });
 
@@ -740,8 +752,166 @@ describe('ChineseChess', () => {
       next.click();
       render();
 
-      expect(byLabel(`選題，第 2 題，共 ${ENDGAME_PUZZLES.length} 題`)).toBeTruthy();
+      expect(byLabel(`選題，殺局，第 2 題，共 ${ENDGAME_PUZZLES.length} 題`)).toBeTruthy();
       expect(document.activeElement).toBe(next);
+    }));
+  });
+
+  describe('殘局種類（殺局、少子殺局）', () => {
+    const puzzleCount = () => host.querySelector('.puzzle-btn .btn-count')!.textContent!.trim();
+    const kindInput = (value: string) => host.querySelector<HTMLInputElement>(`input[name="endgame-kind"][value="${value}"]`)!;
+    const browseKind = (value: string) => {
+      kindInput(value).click();
+      render();
+      TestBed.tick();
+    };
+    const openList = () => {
+      host.querySelector<HTMLButtonElement>('.puzzle-btn')!.click();
+      render();
+      TestBed.tick();
+    };
+    const items = () => Array.from(host.querySelectorAll<HTMLButtonElement>('.puzzle-item'));
+    const filterButton = (label: string) =>
+      Array.from(host.querySelectorAll<HTMLButtonElement>('.puzzle-filter')).find((b) => b.textContent!.includes(label))!;
+    const pressEscape = () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      render();
+      TestBed.tick();
+      tick();
+    };
+    const enter = () => {
+      create();
+      chooseMode('殘局');
+      settle();
+      TestBed.tick();
+    };
+    const saved = () => JSON.parse(localStorage.getItem(PROGRESS_KEY)!);
+
+    it('清單上方選種類：題數、題號、上一題／下一題、訊息列跟著走', fakeAsync(() => {
+      enter();
+      const kinds = Array.from(host.querySelectorAll('input[name="endgame-kind"]')).map((i) =>
+        i.parentElement!.textContent!.replace(/\s+/g, ' ').trim()
+      );
+      expect(kinds).toEqual(['殺局 75', '少子殺局 2']);
+      expect(kindInput('kill').checked).toBe(true);
+
+      browseKind('basic');
+      expect(items()).toHaveLength(2);
+      expect(filterButton('全部').textContent).toContain('2');
+      expect(host.querySelector('.puzzle-credit')!.textContent).toContain('本站自編');
+      expect(host.querySelector('.puzzle-credit')!.textContent).not.toContain('CCPD');
+      items()[0].click();
+      render();
+      expect(puzzleCount()).toBe('1/2');
+      expect(byLabel('選題，少子殺局，第 1 題，共 2 題')).toBeTruthy();
+      expect(message()).toContain('少子殺局・馬炮：紅先，1 步內取勝');
+      byLabel('下一題').click();
+      render();
+      expect(puzzleCount()).toBe('2/2');
+      expect(message()).toContain('少子殺局・雙炮：');
+      expect(byLabel('下一題').disabled).toBe(true);
+    }));
+
+    it('CC-3：只瀏覽別的種類或主題、沒選題就按 Esc，題目、種類、篩選都不變；再開清單顯示生效中的並捲到目前題', fakeAsync(() => {
+      enter();
+      pressEscape();
+      play('c2c1');
+      const before = [puzzleCount(), message(), Array.from(host.querySelectorAll('.point'), (p) => p.getAttribute('aria-label'))];
+      const stored = localStorage.getItem(PROGRESS_KEY);
+
+      openList();
+      filterButton('車馬').click();
+      render();
+      browseKind('basic');
+      filterButton('其他').click();
+      render();
+      pressEscape();
+      expect([puzzleCount(), message(), Array.from(host.querySelectorAll('.point'), (p) => p.getAttribute('aria-label'))]).toEqual(before);
+      expect(localStorage.getItem(PROGRESS_KEY)).toBe(stored);
+
+      const scrollSpy = Element.prototype.scrollIntoView as jest.Mock;
+      scrollSpy.mockClear();
+      openList();
+      expect(kindInput('kill').checked).toBe(true);
+      expect(filterButton('全部').getAttribute('aria-pressed')).toBe('true');
+      expect(scrollSpy.mock.instances[scrollSpy.mock.instances.length - 1]).toBe(host.querySelector('.puzzle-item--current'));
+    }));
+
+    it('瀏覽時換種類：主題篩選回到「全部」，換回生效中的種類時帶回生效中的主題', fakeAsync(() => {
+      enter();
+      filterButton('馬炮').click();
+      render();
+      items()[0].click();
+      render();
+      openList();
+      browseKind('basic');
+      expect(filterButton('全部').getAttribute('aria-pressed')).toBe('true');
+      browseKind('kill');
+      expect(filterButton('馬炮').getAttribute('aria-pressed')).toBe('true');
+    }));
+
+    it('每種各自記住目前題，重新開頁回到上次的種類', fakeAsync(() => {
+      startAt(ROOKS_PUZZLE);
+      enter();
+      browseKind('basic');
+      items()[1].click();
+      render();
+      expect(saved()).toEqual({ solved: [], current: ROOKS_PUZZLE, kind: 'basic', kindCurrent: { basic: 'basic-2' } });
+
+      openList();
+      browseKind('kill');
+      const index = ENDGAME_PUZZLES.findIndex((p) => p.id === ROOKS_PUZZLE);
+      expect(items()[index].classList.contains('puzzle-item--current')).toBe(true);
+
+      fixture.destroy();
+      enter();
+      expect(puzzleCount()).toBe('2/2');
+      expect(kindInput('basic').checked).toBe(true);
+    }));
+
+    it('舊版進度（只有 solved、current）相容：停在殺局原題、已解的不消失', fakeAsync(() => {
+      const solved = [ENDGAME_PUZZLES[0].id, ENDGAME_PUZZLES[1].id];
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify({ solved, current: ROOKS_PUZZLE }));
+      enter();
+      const index = ENDGAME_PUZZLES.findIndex((p) => p.id === ROOKS_PUZZLE);
+      expect(puzzleCount()).toBe(`${index + 1}/75`);
+      expect(host.querySelectorAll('.puzzle-item--solved')).toHaveLength(2);
+
+      browseKind('basic');
+      items()[0].click();
+      render();
+      play('a6e6');
+      expect(message()).toContain('過關！');
+      expect(saved().solved).toEqual([...solved, 'basic-1']);
+      expect(saved().current).toBe(ROOKS_PUZZLE);
+    }));
+
+    it('少子殺局暫時沒有題目：該種類停用，上次停在少子殺局也回到殺局，已解紀錄保留', fakeAsync(() => {
+      localStorage.setItem(
+        PROGRESS_KEY,
+        JSON.stringify({ solved: ['basic-1'], current: ROOKS_PUZZLE, kind: 'basic', kindCurrent: { basic: 'basic-1' } })
+      );
+      basicPuzzles = [];
+      enter();
+      expect(kindInput('kill').checked).toBe(true);
+      expect(kindInput('basic').disabled).toBe(true);
+      expect(saved().solved).toEqual(['basic-1']);
+      expect(saved().kindCurrent).toEqual({ basic: 'basic-1' });
+    }));
+
+    it('上次停在少子殺局、兩種題庫都載入失敗：顯示原本的失敗訊息與重試，重試成功回到少子殺局', fakeAsync(() => {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify({ solved: [], current: null, kind: 'basic' }));
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      loadPuzzles = () => Promise.reject(new Error('offline'));
+      enter();
+      expect(message()).toMatch(/^殘局：題庫載入失敗，請檢查網路後再試。/);
+      expect(messageButtons()).toEqual(['重試']);
+      expect(byLabel('選題').disabled).toBe(true);
+
+      loadPuzzles = () => Promise.resolve(ENDGAME_PUZZLES);
+      button('重試').click();
+      settle();
+      expect(puzzleCount()).toBe('1/2');
     }));
   });
 
@@ -794,16 +964,17 @@ describe('ChineseChess', () => {
       expect(filterButtons().every((b) => b.tabIndex === 0)).toBe(true);
     }));
 
-    it('切到「車馬」：只顯示 35 題與對應分組，題號與上一題／下一題只在範圍內，訊息列顯示主題且不含間隔號', fakeAsync(() => {
+    it('切到「車馬」：只顯示 35 題與對應分組，題號與上一題／下一題只在範圍內，訊息列寫「種類・主題」', fakeAsync(() => {
       create();
       chooseMode('殘局');
       settle();
       // 第 1 題是馬炮殺
-      expect(message()).toContain('馬炮殺：黑先，1 步內取勝');
-      expect(message()).not.toContain('・');
+      expect(message()).toContain('殺局・馬炮：黑先，1 步內取勝');
 
       openList();
       triggerKey(filterButton('車馬'), 'Enter');
+      // 只是瀏覽：背景還沒換
+      expect(puzzleCount()).toBe('1/75');
 
       expect(filterButton('車馬').getAttribute('aria-pressed')).toBe('true');
       expect(groupTitles()).toEqual(['一步殺', '兩步殺', '三步殺']);
@@ -811,25 +982,25 @@ describe('ChineseChess', () => {
       expect(groupItems('兩步殺')).toHaveLength(12);
       expect(groupItems('三步殺')).toHaveLength(19);
       expect(groupItems('一步殺')[0].textContent!.trim()).toBe('1');
-      expect(groupItems('一步殺')[0].classList.contains('puzzle-item--current')).toBe(true);
+      // 目前這題（馬炮）不在車馬裡，沒有框起來的格子
+      expect(host.querySelector('.puzzle-item--current')).toBeNull();
       expect(host.querySelector('.puzzle-total')!.textContent!.trim()).toBe('此主題已過關 0 / 35 題（深色格子）');
 
-      // 選題鈕與訊息列同步為第一題車馬殺
+      // 點了第一題才生效：選題鈕與訊息列同步為第一題車馬
+      groupItems('一步殺')[0].click();
+      render();
       expect(host.querySelector('.puzzle-btn app-icon[name="grid"]')).not.toBeNull();
       expect(host.querySelector('.puzzle-btn .puzzle-btn-label')!.textContent!.trim()).toBe('選題');
       expect(puzzleCount()).toBe('1/35');
-      expect(byLabel('選題，車馬，第 1 題，共 35 題')).toBeTruthy();
-      expect(message()).toContain('車馬殺：黑先，1 步內取勝');
-      expect(message()).not.toContain('・');
+      expect(byLabel('選題，殺局，車馬，第 1 題，共 35 題')).toBeTruthy();
+      expect(message()).toContain('殺局・車馬：黑先，1 步內取勝');
       expect(byLabel('上一題').disabled).toBe(true);
 
-      // 按操作列下一題：只留在車馬範圍內，題號變 2/35，訊息列仍是車馬殺
-      byLabel('關閉').click();
-      render();
+      // 按操作列下一題：只留在車馬範圍內，題號變 2/35
       byLabel('下一題').click();
       render();
       expect(puzzleCount()).toBe('2/35');
-      expect(message()).toContain('車馬殺：');
+      expect(message()).toContain('殺局・車馬：');
 
       // 按操作列上一題退回 1/35
       byLabel('上一題').click();
@@ -844,13 +1015,15 @@ describe('ChineseChess', () => {
       button('下一題').click();
       render();
       expect(puzzleCount()).toBe('2/35');
-      expect(message()).toContain('車馬殺：');
+      expect(message()).toContain('殺局・車馬：');
 
-      // 切回「全部」：保留目前這題不重擺，題號還原成全題庫位置
+      // 切回「全部」並點目前這題：題號還原成全題庫位置
       const currentFullIndex = ENDGAME_PUZZLES.filter((p) => p.theme === '車馬')[1];
       const expectedFullPos = ENDGAME_PUZZLES.findIndex((p) => p.id === currentFullIndex.id) + 1;
       openList();
       filterButton('全部').click();
+      render();
+      host.querySelector<HTMLButtonElement>('.puzzle-item--current')!.click();
       render();
       expect(puzzleCount()).toBe(`${expectedFullPos}/75`);
     }));
@@ -867,7 +1040,9 @@ describe('ChineseChess', () => {
       render();
       expect(groupTitles()).toEqual(['三步殺']);
       expect(groupItems('三步殺')).toHaveLength(1);
-      expect(message()).toContain('雙炮殺：');
+      groupItems('三步殺')[0].click();
+      render();
+      expect(message()).toContain('殺局・雙炮：');
     }));
 
     it('真實題庫切到「其他」有 9 題；切出殘局再回來維持篩選且不寫入 localStorage', fakeAsync(() => {
@@ -877,17 +1052,17 @@ describe('ChineseChess', () => {
       openList();
       filterButton('其他').click();
       render();
+      host.querySelector<HTMLButtonElement>('.puzzle-item')!.click();
+      render();
 
       expect(puzzleCount()).toBe('1/9');
-      expect(message()).toContain('車兵殺：');
+      expect(message()).toContain('殺局・車兵：');
 
-      // localStorage 只存 solved 與 current，不存 themeFilter
+      // localStorage 不存 themeFilter
       const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY)!);
-      expect(Object.keys(saved).sort()).toEqual(['current', 'solved']);
+      expect(Object.keys(saved).sort()).toEqual(['current', 'kind', 'kindCurrent', 'solved']);
 
       // 切換到雙人再切回殘局，記憶體內的篩選仍保留
-      byLabel('關閉').click();
-      render();
       chooseMode('雙人');
       chooseMode('殘局');
       expect(puzzleCount()).toBe('1/9');
@@ -903,7 +1078,7 @@ describe('ChineseChess', () => {
       openList();
       filterButton('馬炮').click();
       render();
-      byLabel('關閉').click();
+      host.querySelector<HTMLButtonElement>('.puzzle-item--current')!.click();
       render();
 
       expect(puzzleCount()).toBe('21/21');
@@ -926,54 +1101,21 @@ describe('ChineseChess', () => {
       expect(messageButtons()).toEqual(['重來']);
     }));
 
-    it('篩選範圍全過關 fallback、前段過關捲動，以及已過關格子樣式', fakeAsync(() => {
+    it('瀏覽別的主題：已過關格子照樣標示，目前題不在範圍時不框任何一格、背景不換題', fakeAsync(() => {
       const rookHorseIds = ENDGAME_PUZZLES.filter((p) => p.theme === '車馬').map((p) => p.id);
       localStorage.setItem(PROGRESS_KEY, JSON.stringify({ solved: rookHorseIds, current: ONE_MOVE_PUZZLE }));
-      const scrollSpy = Element.prototype.scrollIntoView as jest.Mock;
       create();
       chooseMode('殘局');
       settle();
-      openList();
-      TestBed.tick();
-      scrollSpy.mockClear();
+      const before = puzzleCount();
 
       filterButton('車馬').click();
       render();
-      TestBed.tick();
-
-      // 全部 35 題皆過關時 fallback 到第 1 題 1/35，且全部套用 solved 樣式
-      expect(puzzleCount()).toBe('1/35');
       expect(host.querySelectorAll('.puzzle-item')).toHaveLength(35);
       expect(host.querySelectorAll('.puzzle-item--solved')).toHaveLength(35);
       expect(host.querySelector('.puzzle-total')!.textContent!.trim()).toBe('此主題已過關 35 / 35 題（深色格子）');
-      expect(scrollSpy).toHaveBeenCalledWith({ block: 'center' });
-      const currentAfterAllSolved = host.querySelector('.puzzle-item--current')!;
-      expect(currentAfterAllSolved.textContent!.trim()).toBe('1');
-      expect(scrollSpy.mock.instances[scrollSpy.mock.instances.length - 1]).toBe(currentAfterAllSolved);
-    }));
-
-    it('前段多題過關時切篩選跳到未過關那一題並捲到可視範圍中間', fakeAsync(() => {
-      const first32 = ENDGAME_PUZZLES.filter((p) => p.theme === '車馬')
-        .slice(0, 32)
-        .map((p) => p.id);
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify({ solved: first32, current: ONE_MOVE_PUZZLE }));
-      const scrollSpy = Element.prototype.scrollIntoView as jest.Mock;
-      create();
-      chooseMode('殘局');
-      settle();
-      openList();
-      TestBed.tick();
-      scrollSpy.mockClear();
-
-      filterButton('車馬').click();
-      render();
-      TestBed.tick();
-
-      expect(puzzleCount()).toBe('33/35');
-      const currentItem = host.querySelector('.puzzle-item--current')!;
-      expect(currentItem.textContent!.trim()).toBe('33');
-      expect(scrollSpy).toHaveBeenCalledWith({ block: 'center' });
-      expect(scrollSpy.mock.instances[scrollSpy.mock.instances.length - 1]).toBe(currentItem);
+      expect(host.querySelector('.puzzle-item--current')).toBeNull();
+      expect(puzzleCount()).toBe(before);
     }));
 
     it('0 題主題按鈕停用，點擊不切換篩選', fakeAsync(() => {
@@ -1163,6 +1305,7 @@ describe('ChineseChess', () => {
         const body = host.querySelector<HTMLElement>('.modal-body')!;
         const modal = host.querySelector<HTMLElement>('app-endgame-puzzle-list app-modal')!;
         expect(modal.style.getPropertyValue('--modal-scroll-pad-top')).toBe('108px');
+        expect(modal.style.getPropertyValue('--modal-body-height')).toBe('100dvh');
         // stickyHeight=100、visibleHeight=300、targetTop=232、原本 curTop-bodyTop=50 → delta=-182 → 300-182=118
         expect(body.scrollTop).toBe(118);
 
@@ -1191,10 +1334,13 @@ describe('殘局用的注入 token：預設值（T4）', () => {
   beforeEach(() => TestBed.configureTestingModule({}));
   afterEach(() => jest.restoreAllMocks());
 
-  it('ENDGAME_PUZZLE_LOADER：動態載入題庫，拿到 75 題', async () => {
-    const puzzles = await TestBed.inject(ENDGAME_PUZZLE_LOADER)();
-    expect(puzzles).toHaveLength(75);
-    expect(puzzles[0].id).toBe(ENDGAME_PUZZLES[0].id);
+  it('ENDGAME_PUZZLE_LOADER：動態載入兩種題庫，殺局 75 題、少子殺局的 id 不和殺局重複', async () => {
+    const { kill, basic } = await TestBed.inject(ENDGAME_PUZZLE_LOADER)();
+    expect(kill).toHaveLength(75);
+    expect(kill[0].id).toBe(ENDGAME_PUZZLES[0].id);
+    expect(basic.length).toBeGreaterThan(0);
+    const ids = new Set(kill.map((p) => p.id));
+    expect(basic.filter((p) => ids.has(p.id))).toEqual([]);
   });
 
   it('PAGE_RELOAD：呼叫 window.location.reload；沒有 window（伺服器端）時什麼都不做、不丟例外', () => {

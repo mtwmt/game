@@ -52,6 +52,8 @@
 
 .modal-body {
   @include well;
+  // 預設跟著內容長；要固定高度的彈窗在 app-modal 上設變數（給很大的值就是固定在上限），仍由 max-height 夾住
+  height: var(--modal-body-height, auto);
   max-height: 70dvh;
   overflow-y: auto;
   scroll-padding-top: var(--modal-scroll-pad-top, 0px);

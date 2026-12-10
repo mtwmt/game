@@ -4,18 +4,40 @@
   display: contents;
 }
 
-// 主題篩選：固定在彈窗內文頂端，紙色不透明蓋住下方捲動題目；共用 36px 砂色按鈕，窄螢幕自然換行
+// 種類與主題篩選：固定在彈窗內文頂端，紙色不透明蓋住下方捲動題目；共用 36px 砂色按鈕，窄螢幕自然換行
 .puzzle-filters {
   position: sticky;
   // sticky 的 top 從內容區起算，扣掉內距才會貼齊捲動區頂端
   top: calc(-1 * var(--modal-body-pad));
   z-index: 1;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 6px;
   margin: calc(-1 * var(--modal-body-pad)) calc(-1 * var(--modal-body-pad)) 12px;
   padding: var(--modal-body-pad) var(--modal-body-pad) 12px;
   background: var(--color-paper);
+}
+
+.puzzle-kinds {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  // 紙底上的焦點框用墨色
+  .segment:has(:focus-visible) {
+    outline-color: var(--color-ink);
+  }
+
+  .segment:has(:disabled) {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.puzzle-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .puzzle-filter {

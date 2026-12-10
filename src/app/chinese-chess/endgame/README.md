@@ -86,6 +86,26 @@ npm test
 
 ## 授權範圍
 
-上面的標示只針對題庫資料（`endgame-puzzles.ts`）。同資料夾的 `endgame-utils.ts`、`endgame.interface.ts`、`puzzle-list/` 與各個測試是本站自己寫的程式，不是改編自上述來源。
+上面的標示只針對題庫資料（`endgame-puzzles.ts`）。同資料夾的 `basic-mate-puzzles.ts`（見下一節）、`endgame-utils.ts`、`endgame.interface.ts`、`mate-solver.ts`、`puzzle-list/` 與各個測試是本站自己寫的，不是改編自上述來源。
 
 原作者與 xiangqi-coach 的作者並未為本站或這份改編背書。
+
+## 少子殺局
+
+`basic-mate-puzzles.ts` 是本站自編的另一種題：雙方合計 3 到 7 顆子的基本殺法（馬後炮、重炮、白臉將、悶宮、臥槽馬、掛角馬、釣魚馬、雙車錯、二鬼拍門、大膽穿心、鐵門栓、困斃、單車殺），限定 1 到 3 步將死或困斃對方。上面的 CCPD、xiangqi-coach 授權與它無關。
+
+- **題目來源**：本站自編。用 `scripts/endgame/find-basic-mates.mjs` 在指定的子力與範圍內擺子、以本站規則篩選，再人工核對終局殺法（basic-1、basic-2 是直接擺的）；沒有抄現代棋書或網站的題目與編排，沒有下載題庫或引擎。殺法名稱是象棋的通用術語。每題的 `source` 是「本站自編・殺法名」。
+- **答案樹**：和 75 題同一種意義，由 `mate-solver.ts` 以本站規則窮舉。玩家節點列出「剩餘步數內必勝」的全部著法（不只最快的），對方節點列出全部合法應著。解題器重算 75 題的結果和原答案樹 4232 條完全相同。不判長將、長捉。
+- **品質門檻**：剛好 N 步取勝、第一步正解最多 2 個、開局雙方沒被將軍、對方有棋可走。
+
+### 增改題目
+
+改 `scripts/endgame/basic-mate-input.json`（id、主題、殺法名、步數、先走方、FEN），再產生題庫：
+
+```bash
+node scripts/endgame/solve-basic-mates.mjs "<FEN>" red 2   # 先檢查單一局面
+node scripts/endgame/solve-basic-mates.mjs --build         # 重新產生 basic-mate-puzzles.ts
+npm test
+```
+
+題目依步數排列。id 寫在清單裡、不會重編（玩家的過關紀錄存 id）：新題用下一個沒用過的號碼，刪掉的號碼不要再用。

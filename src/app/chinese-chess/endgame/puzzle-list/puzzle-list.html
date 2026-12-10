@@ -1,3 +1,4 @@
+<!-- 內文固定在 Modal 的上限高度（給超過上限的值）：切到題數少的種類或主題時彈窗不縮放，種類與篩選鈕不跳動 -->
 <app-modal
   [isOpen]="isOpen()"
   title="殘局題目"
@@ -5,9 +6,30 @@
   [hasFooter]="true"
   [returnFocus]="returnFocus()"
   [style.--modal-scroll-pad-top.px]="stickyOffset()"
+  style="--modal-body-height: 100dvh"
   (close)="close.emit()"
 >
-  <div #filterBar class="puzzle-filters" role="group" aria-label="主題篩選">
+  <!-- 固定在內文頂端：種類，下面是主題篩選 -->
+  <div #filterBar class="puzzle-filters">
+    <fieldset class="segmented puzzle-kinds">
+      <legend class="sr-only">種類</legend>
+      @for (option of kinds(); track option.value) {
+      <label class="segment">
+        <input
+          type="radio"
+          name="endgame-kind"
+          class="sr-only"
+          [value]="option.value"
+          [checked]="activeKind() === option.value"
+          [disabled]="option.count === 0"
+          (change)="kindChange.emit(option.value)"
+        />
+        {{ option.label }}
+        <span class="btn-count">{{ option.count }}</span>
+      </label>
+      }
+    </fieldset>
+    <div class="puzzle-themes" role="group" aria-label="主題篩選">
     @for (option of filters(); track option.value) {
     <button
       type="button"
@@ -22,6 +44,7 @@
       <span class="btn-count">{{ option.count }}</span>
     </button>
     }
+    </div>
   </div>
 
   @for (group of groups(); track group.label) {
@@ -55,15 +78,19 @@
     </p>
     <!-- 題目與解法分屬兩個來源、兩種授權，細節見 endgame/README.md；
          MIT 要求附上版權聲明與許可全文，放在 public/licenses/endgame-puzzles.txt（相對路徑，跟著 <base href> 走） -->
-    <p class="puzzle-credit">
-      題目取自
-      <a href="https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset" target="_blank" rel="noopener">CCPD 實戰棋譜</a
-      >（Yu-Han Tseng、Bo-Nian Chen，2026，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
-        >CC BY 4.0</a
-      >）；必勝解法由
-      <a href="https://github.com/Amadeus-ddc/xiangqi-coach" target="_blank" rel="noopener">xiangqi-coach</a>
-      整理驗證（<a href="licenses/endgame-puzzles.txt" target="_blank" rel="noopener">MIT 授權</a
-      >）。本站改為繁體並重新排序。
-    </p>
+    @if (activeKind() === 'kill') {
+      <p class="puzzle-credit">
+        題目取自
+        <a href="https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset" target="_blank" rel="noopener">CCPD 實戰棋譜</a
+        >（Yu-Han Tseng、Bo-Nian Chen，2026，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
+          >CC BY 4.0</a
+        >）；必勝解法由
+        <a href="https://github.com/Amadeus-ddc/xiangqi-coach" target="_blank" rel="noopener">xiangqi-coach</a>
+        整理驗證（<a href="licenses/endgame-puzzles.txt" target="_blank" rel="noopener">MIT 授權</a
+        >）。本站改為繁體並重新排序。
+      </p>
+    } @else if (activeKind() === 'basic') {
+      <p class="puzzle-credit">少子殺局是本站自編的題目。</p>
+    }
   </div>
 </app-modal>

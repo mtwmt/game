@@ -10,6 +10,13 @@ import {
 } from '@angular/core';
 import { Modal } from '../../../shared/components/modal/modal.component';
 import { EndgameThemeFilter, EndgameThemeOption } from '../endgame-utils';
+import { EndgameKind } from '../endgame.interface';
+
+export interface PuzzleKindOption {
+  value: EndgameKind;
+  label: string;
+  count: number;
+}
 
 export interface PuzzleListItem {
   /** 在完整題庫裡的索引，選題時傳回父元件 */
@@ -38,6 +45,8 @@ const FOCUS_CLEARANCE_PX = 8;
 })
 export class EndgamePuzzleList {
   readonly isOpen = input.required<boolean>();
+  readonly kinds = input.required<readonly PuzzleKindOption[]>();
+  readonly activeKind = input.required<EndgameKind>();
   readonly filters = input.required<readonly EndgameThemeOption[]>();
   readonly activeFilter = input.required<EndgameThemeFilter>();
   readonly groups = input.required<readonly PuzzleListGroup[]>();
@@ -45,12 +54,13 @@ export class EndgamePuzzleList {
   readonly totalCount = input.required<number>();
   readonly returnFocus = input<HTMLElement | null>(null);
 
+  readonly kindChange = output<EndgameKind>();
   readonly filterChange = output<EndgameThemeFilter>();
   readonly choose = output<number>();
   readonly close = output<void>();
 
   private readonly filtersEl = viewChild<ElementRef<HTMLElement>>('filterBar');
-  /** 固定篩選列佔用的頂端高度＋焦點框餘白，提供 .modal-body 的 scroll-padding-top */
+  /** 固定列（種類＋主題）佔用的頂端高度＋焦點框餘白，提供 .modal-body 的 scroll-padding-top */
   protected readonly stickyOffset = signal(0);
 
   constructor() {
