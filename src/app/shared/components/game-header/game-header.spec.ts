@@ -82,17 +82,37 @@ describe('GameHeader', () => {
   });
 
   describe('GitHub Star', () => {
-    it('遊戲頁不輸出 Star 的 iframe（不只是藏起來，也不會去載 ghbtns）', () => {
-      expect(el.querySelector('iframe.github-star')).toBeNull();
-      expect(el.querySelector('iframe[src*="ghbtns.com"]')).toBeNull();
+    const star = (root: HTMLElement) => root.querySelector<HTMLAnchorElement>('.game-header-actions a.star-btn');
+
+    it('遊戲頁沒有 Star', () => {
+      expect(star(el)).toBeNull();
+      expect(el.querySelector('a[href*="github.com"]')).toBeNull();
     });
 
-    it('首頁傳 showStar=true：有 Star', () => {
+    it('首頁傳 showStar=true：自己的木鈕連到 repo，在新分頁開啟，不再載 ghbtns', () => {
       const home = TestBed.createComponent(HomeHeaderHost);
       home.detectChanges();
-      const star = (home.nativeElement as HTMLElement).querySelector('iframe.github-star');
-      expect(star?.getAttribute('src')).toContain('ghbtns.com');
-      expect(star?.getAttribute('title')).toBe('GitHub Star');
+      const homeEl = home.nativeElement as HTMLElement;
+      const link = star(homeEl)!;
+
+      expect(link.getAttribute('href')).toBe('https://github.com/mtwmt/game');
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')?.split(/\s+/)).toContain('noopener');
+      expect(link.classList).toContain('btn');
+      expect(link.classList).toContain('btn--wood');
+      expect(homeEl.querySelector('iframe')).toBeNull();
+    });
+
+    it('GitHub 圖示加「Star」字；aria-label 以看得到的字開頭', () => {
+      const home = TestBed.createComponent(HomeHeaderHost);
+      home.detectChanges();
+      const link = star(home.nativeElement as HTMLElement)!;
+
+      expect(link.querySelector('app-icon[name="github"] svg path')).not.toBeNull();
+      const label = link.querySelector('.star-label')!;
+      expect(label.textContent!.trim()).toBe('Star');
+      expect(label.getAttribute('aria-hidden')).toBe('true');
+      expect(link.getAttribute('aria-label')).toMatch(/^Star.*GitHub.*新分頁/);
     });
   });
 
@@ -158,7 +178,7 @@ describe('GameHeader', () => {
       expect(sponsorButton(homeEl)?.getAttribute('href')).toBe(SPONSOR_LINK.href);
       expect(homeEl.querySelector('a[aria-label="首頁"]')).toBeNull();
       const items = [...homeEl.querySelectorAll('.game-header-actions > *')];
-      expect(items.map((item) => item.getAttribute('title') ?? item.getAttribute('aria-label'))).toEqual(['GitHub Star', SPONSOR_LABEL]);
+      expect(items.map((item) => item.getAttribute('title') ?? item.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^Star/), SPONSOR_LABEL]);
     });
   });
 });

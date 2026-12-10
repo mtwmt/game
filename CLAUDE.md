@@ -36,7 +36,7 @@
   - `endgame/` - 殘局模式：`basic-mate-puzzles.ts` 少子殺局（本站自編）、`endgame-puzzles.ts` 殺局題庫（由 `scripts/endgame/convert-puzzles.py` 轉檔產生、動態 import；題目 CCPD（CC BY 4.0）、答案樹 xiangqi-coach（MIT），出處見該資料夾 README）、`endgame-utils.ts`（種類、FEN、ICCS、解法樹、主題篩選、進度）、`puzzle-list/`（題目清單彈窗獨立元件）
   - 測試：`chinese-chess.service.spec.ts`、`chinese-chess.spec.ts`、`utils/chinese-chess-notation.spec.ts`、`endgame/endgame-utils.spec.ts`、`endgame/endgame-puzzles.spec.ts`（在 `npm test` 裡重播 75 題全部 4232 條解法）、`endgame/basic-mate-puzzles.spec.ts`（少子殺局；解題器 `endgame/mate-solver.ts`、出題腳本 `scripts/endgame/solve-basic-mates.mjs`、找局面的 `find-basic-mates.mjs`）
 - `src/app/shared/` - 共享程式
-  - `components/game-header/` - 標題列（規則、贊助、首頁；GitHub Star 只在首頁：首頁傳 `[showHome]="false" [showStar]="true"`；贊助鈕每頁都有，木底蜂蜜斜面，窄的時候依標題列寬度用 `@container` 依序縮：首頁鈕只留圖示 →「請我喝杯咖啡」改「贊助」→ 只留杯子）
+  - `components/game-header/` - 標題列（規則、贊助、首頁；GitHub Star 只在首頁：首頁傳 `[showHome]="false" [showStar]="true"`，是自己的木鈕連到 repo、不顯示星數，離贊助鈕 16px；贊助鈕每頁都有，木底蜂蜜斜面，窄的時候依標題列寬度用 `@container` 依序縮：首頁鈕只留圖示 →「請我喝杯咖啡」改「贊助」、Star 只留圖示 → 只留杯子）
   - `components/modal/` - 木框紙底彈窗（Esc 關閉、焦點管理、選用 `returnFocus` 指定關閉後焦點目標）
   - `components/icon/` - 共用 SVG 圖示（取代 emoji）
   - `components/sponsor/` - 隨喜贊助：`sponsor-link.ts` 的 `SPONSOR_LINK` 是唯一一份網址、連結屬性與看得到的字（「請我喝杯咖啡」「贊助」；`aria-label` 以看得到的字開頭）；`<app-sponsor />` 是首頁的大贊助卡（遊戲列表與留言之間）；每頁標題列另有 `GameHeader` 的贊助鈕

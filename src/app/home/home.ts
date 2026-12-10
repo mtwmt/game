@@ -54,7 +54,7 @@ export class Home implements OnInit {
     {
       title: '中國象棋',
       description: '和朋友對下，或挑戰電腦。',
-      meta: '雙人、對電腦、75 題殘局',
+      meta: '雙人、對電腦、殘局',
       route: '/chinese-chess',
       thumb: 'chinese-chess',
     },
