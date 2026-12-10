@@ -104,7 +104,7 @@ describe('GameHeader', () => {
     it('連結、target、rel、aria-label 和首頁的贊助區完全一樣（同一份 SPONSOR_LINK）', () => {
       const card = TestBed.createComponent(Sponsor);
       card.detectChanges();
-      const cardLink = (card.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a.sponsor-link')!;
+      const cardLink = (card.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a.coffee-card')!;
       const button = sponsorButton()!;
 
       for (const name of ['href', 'target', 'rel', 'aria-label']) {
