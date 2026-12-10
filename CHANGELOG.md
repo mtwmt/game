@@ -1,3 +1,9 @@
+## [1.18.2](https://github.com/mtwmt/game/compare/v1.18.1...v1.18.2) (2026-12-10)
+
+### Bug Fixes
+
+* **seo:** per-page canonical and structured data in prerendered HTML; share image, llms.txt ([dbcb863](https://github.com/mtwmt/game/commit/dbcb863a24d88591931eebbdc75a44d5d52ae3ad))
+
 ## [1.18.1](https://github.com/mtwmt/game/compare/v1.18.0...v1.18.1) (2026-12-10)
 
 ### Bug Fixes
