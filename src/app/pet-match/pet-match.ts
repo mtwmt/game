@@ -74,6 +74,7 @@ export class PetMatch implements OnInit, OnDestroy {
       '消掉所有牌就過關，共 5 關',
       '第 2 關起，消掉後其他牌會往固定方向補位',
       '重排和提示整場各有 5 次',
+      '提示框會留到那一對消掉為止；框還在時再按提示不扣次數。重排、換關，或那一對連不起來時，框會收掉',
       '鍵盤：方向鍵移動，Enter 選牌',
     ],
   };
@@ -213,10 +214,6 @@ export class PetMatch implements OnInit, OnDestroy {
 
   protected onTileClick(tile: Tile) {
     if (!PetMatchValidation.canClickTile(tile, this.gameState()) || this.path()) return;
-
-    if (PetMatchValidation.isHintTile(tile, this.gameState())) {
-      this.petMatchService.hideHint();
-    }
 
     const selected = this.selectedIds();
     if (selected.includes(tile.id)) {

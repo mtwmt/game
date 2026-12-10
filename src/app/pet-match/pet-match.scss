@@ -147,31 +147,45 @@ $timebar-height: 8px;
   outline-offset: -5px;
 }
 
-// 提示：朱砂虛線內框，閃兩次
+// 提示：朱砂虛線內框，閃兩次。畫在 ::after，不用 outline：outline 要留給選中框和鍵盤焦點框，
+// 否則點到（滑鼠還停在牌上）或鍵盤停在提示的牌時，虛線框會被蓋掉
 .tile--hint {
-  outline: 2px dashed var(--color-cinnabar);
-  outline-offset: -5px;
-  animation: hint-blink 0.5s steps(1) 4;
+  position: relative;
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 2px dashed var(--color-cinnabar);
+    pointer-events: none;
+    animation: hint-blink 0.5s steps(1) 4;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 }
 
+// 提示的牌被選中或有鍵盤焦點：墨色框往外移到最外圈，讓出虛線框的位置
+.tile.tile--hint.tile--selected,
+.tile.tile--hint:focus-visible {
+  outline-offset: -2px;
+}
+
 // 換一個 animation-name，瀏覽器才會重新播放（內容和 hint-blink 相同）
-.tile--hint-again {
+.tile--hint-again::after {
   animation-name: hint-blink-again;
 }
 
 @keyframes hint-blink {
   50% {
-    outline-color: transparent;
+    border-color: transparent;
   }
 }
 
 @keyframes hint-blink-again {
   50% {
-    outline-color: transparent;
+    border-color: transparent;
   }
 }
 
