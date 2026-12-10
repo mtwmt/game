@@ -51,11 +51,9 @@
   gap: 8px;
 }
 
-// iframe 內容無法靠右，寬度要接近按鈕實際寬度（Star＋一位數約 76px，留到兩位數）
-.github-star {
-  display: block;
-  width: 82px;
-  height: 20px;
+// 外觀用全域的 .btn--wood。加上 .game-header-actions 的 8px，離贊助鈕 16px：兩顆都是外連，點錯就跳走了
+.star-btn {
+  margin-right: 8px;
 }
 
 // 贊助鈕：木底＋蜂蜜色斜面（左上 honey、右下 honey-lo），字與杯子用蜂蜜色
@@ -78,7 +76,7 @@
 }
 
 // 標題列窄的時候，右邊依序縮（門檻是「標題列寬」，不看視窗寬，不要改回 media query）：
-//   首頁鈕只留圖示 → 贊助「請我喝杯咖啡」改「贊助」→ 贊助只留杯子
+//   首頁鈕只留圖示 → 贊助「請我喝杯咖啡」改「贊助」、Star 只留圖示 → 贊助只留杯子
 // 手機直向時標題列寬＝視窗寬－16（左右頁邊距各 8）；寬度要求以標題最長的「寵物連連看」計算，每個門檻留 8px 餘裕
 // 首頁（「遊戲中心」＋ Star）用同一套門檻，需要的寬度都比連連看小
 .sponsor-label--short {
@@ -92,7 +90,8 @@
 }
 
 @container game-header (width < 332px) {
-  .sponsor-label--long {
+  .sponsor-label--long,
+  .star-label {
     display: none;
   }
 
