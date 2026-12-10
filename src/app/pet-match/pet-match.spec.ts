@@ -5,7 +5,6 @@ import { PetMatch } from './pet-match';
 import { Tile } from './pet-match.interface';
 import { GAME_CONFIG } from './utils/pet-match-config';
 import { PetMatchLogic } from './utils/pet-match-logic';
-import { PetMatchPathfinding } from './utils/pet-match-pathfinding';
 
 /** 秒數轉成畫面上的 mm:ss */
 const clock = (seconds: number) =>
@@ -135,33 +134,194 @@ describe('PetMatch', () => {
     fixture.destroy();
   }));
 
-  it('消掉別的一對後，提示的那一對連不起來了：收掉提示框', fakeAsync(() => {
-    // 左上角三對相鄰的牌；提示會標第一對
-    jest.spyOn(PetMatchLogic.prototype, 'initializeBoard').mockImplementation((width: number, height: number) =>
-      Array.from({ length: height }, (_, y) =>
-        Array.from({ length: width }, (_, x): Tile | null =>
-          y === 0 && x < 6 ? { id: x, petType: Math.floor(x / 2), position: { x, y }, selected: false } : null
-        )
-      )
+  /** 指定左上角那幾格的盤面（0＝空格，其他數字＝寵物種類），其餘是空格 */
+  const boardOf = (rows: number[][]) => (width: number, height: number) =>
+    Array.from({ length: height }, (_, y) =>
+      Array.from({ length: width }, (_, x): Tile | null => {
+        const petType = rows[y]?.[x] ?? 0;
+        return petType ? { id: y * width + x, petType, position: { x, y }, selected: false } : null;
+      })
     );
+  const useBoard = (rows: number[][]) =>
+    jest.spyOn(PetMatchLogic.prototype, 'initializeBoard').mockImplementation(boardOf(rows));
+  /** 棋盤上第 y 列第 x 行那一格（含空格） */
+  const cell = (x: number, y: number) =>
+    host.querySelectorAll<HTMLButtonElement>('.board .tile')[y * Number(boardWidth()) + x];
+  const boardWidth = () => host.querySelector<HTMLElement>('.layout')!.style.getPropertyValue('--cols');
+  const hintCount = () => controlButton('提示').querySelector('.btn-count')!.textContent!.trim();
+
+  it('提示框亮著時點其中一張、取消選取、點別張牌：兩個框都還在', fakeAsync(() => {
+    useBoard([[1, 1, 2, 3]]);
     createPetMatch();
     click(controlButton('提示'));
-    expect(hinted()).toEqual(tiles().slice(0, 2));
+    const pair = [cell(0, 0), cell(1, 0)];
+    expect(hinted()).toEqual(pair);
 
-    // 模擬補位之後第一對被擋住
-    const findPath = PetMatchPathfinding.prototype.findPath;
-    jest.spyOn(PetMatchPathfinding.prototype, 'findPath').mockImplementation(function (
-      this: PetMatchPathfinding,
-      ...args: Parameters<PetMatchPathfinding['findPath']>
-    ) {
-      return args[0].y === 0 && args[0].x < 2 ? null : findPath.apply(this, args);
-    });
-    click(tiles()[2]);
-    click(tiles()[3]);
+    click(cell(0, 0));
+    expect(hinted()).toEqual(pair);
+    click(cell(0, 0));
+    expect(hinted()).toEqual(pair);
+    click(cell(2, 0));
+    click(cell(3, 0));
+    advance(1000);
+    expect(hinted()).toEqual(pair);
 
+    // 框亮著時再按提示：不扣次數、不換對子
+    click(controlButton('提示'));
+    expect(hinted()).toEqual(pair);
+    expect(hintCount()).toBe('4');
+
+    fixture.destroy();
+  }));
+
+  it('消掉別的一對：提示框還在', fakeAsync(() => {
+    useBoard([[1, 1, 2, 2]]);
+    createPetMatch();
+    click(controlButton('提示'));
+    const pair = hinted();
+
+    click(cell(2, 0));
+    click(cell(3, 0));
+    advance(1000);
+    expect(message()).toContain('消掉一對');
+    expect(hinted()).toEqual(pair);
+
+    fixture.destroy();
+  }));
+
+  it('提示的那一對消掉了：框收掉，下一次提示扣新的一次', fakeAsync(() => {
+    useBoard([[1, 1, 2, 2]]);
+    createPetMatch();
+    click(controlButton('提示'));
+    click(cell(0, 0));
+    click(cell(1, 0));
+    advance(1000);
+    expect(hinted()).toHaveLength(0);
+
+    click(controlButton('提示'));
+    expect(hinted()).toEqual([cell(2, 0), cell(3, 0)]);
+    expect(hintCount()).toBe('3');
+
+    fixture.destroy();
+  }));
+
+  it('提示的其中一張跟第三張同種牌配掉了：框收掉，下一次提示扣新的一次', fakeAsync(() => {
+    useBoard([[1, 1, 1, 1]]);
+    createPetMatch();
+    click(controlButton('提示'));
+    click(cell(1, 0));
+    click(cell(2, 0));
+    advance(1000);
+    expect(hinted()).toHaveLength(0);
+
+    click(controlButton('提示'));
+    expect(hinted()).toHaveLength(2);
+    expect(hintCount()).toBe('3');
+
+    fixture.destroy();
+  }));
+
+  /** 先過掉第 1 關，第 2 關（往下補位）換成指定盤面 */
+  const startLevel2 = (rows: number[][]) => {
+    useBoard(rows).mockImplementationOnce(boardOf([[1, 1]]));
+    createPetMatch();
+    matchLastPair();
+    advance(1000);
+    click(host.querySelector<HTMLButtonElement>('.message-actions .btn')!);
+  };
+
+  it('補位讓提示的牌移動了：框跟著牌走', fakeAsync(() => {
+    // 往下補位時整欄沉到最底下
+    startLevel2([[1, 1, 2, 2]]);
+    click(controlButton('提示'));
+    const bottom = host.querySelectorAll('.board .tile').length / Number(boardWidth()) - 1;
+    const pair = hinted();
+    expect(pair).toEqual([cell(0, 0), cell(1, 0)]);
+
+    click(cell(2, 0));
+    click(cell(3, 0));
+    advance(1000);
+
+    expect(hinted()).toEqual(pair);
+    expect(hinted()).toEqual([cell(0, bottom), cell(1, bottom)]);
+
+    fixture.destroy();
+  }));
+
+  it('補位後提示的那一對連不起來了：收掉框，收掉不扣次數，下一次提示是新的一次', fakeAsync(() => {
+    // 提示標上下錯開的那對 2；消掉 3 之後右欄往下掉，兩張 2 變成斜對角、四周都過不去。右邊那對 4 讓盤面不會自動重排
+    startLevel2([
+      [0, 2, 0, 4, 4],
+      [1, 1],
+      [2, 3, 3],
+    ]);
+    click(controlButton('提示'));
+    expect(hinted()).toEqual([cell(1, 0), cell(0, 2)]);
+
+    click(cell(1, 2));
+    click(cell(2, 2));
+    advance(1000);
     expect(message()).toContain('消掉一對');
     expect(hinted()).toHaveLength(0);
+    expect(hintCount()).toBe('4');
+
+    click(controlButton('提示'));
+    expect(hinted()).toHaveLength(2);
+    expect(hintCount()).toBe('3');
+
+    fixture.destroy();
+  }));
+
+  it('提示亮著時重排：框收掉', fakeAsync(() => {
+    createPetMatch();
+    click(controlButton('提示'));
+    click(controlButton('重排'));
+    expect(hinted()).toHaveLength(0);
+
+    fixture.destroy();
+  }));
+
+  it('提示亮著時開新遊戲：框收掉', fakeAsync(() => {
+    createPetMatch();
+    click(controlButton('提示'));
+    click(controlButton('新遊戲'));
+    expect(hinted()).toHaveLength(0);
+    expect(hintCount()).toBe('5');
+
+    fixture.destroy();
+  }));
+
+  it('提示亮著時換關：新盤面沒有框', fakeAsync(() => {
+    useBoard([[1, 1]]);
+    createPetMatch();
+    click(controlButton('提示'));
+    matchLastPair();
     advance(1000);
+    click(host.querySelector<HTMLButtonElement>('.message-actions .btn')!);
+    expect(hinted()).toHaveLength(0);
+
+    click(controlButton('提示'));
+    expect(hinted()).toHaveLength(2);
+    expect(hintCount()).toBe('3');
+
+    fixture.destroy();
+  }));
+
+  it('提示亮著時時間到：框收掉', fakeAsync(() => {
+    createPetMatch();
+    click(controlButton('提示'));
+    advance(GAME_CONFIG.maxLevelTime * 1000);
+    expect(message()).toContain('時間到');
+    expect(hinted()).toHaveLength(0);
+
+    fixture.destroy();
+  }));
+
+  it('遊戲規則寫明提示框會留到那一對消掉', fakeAsync(() => {
+    createPetMatch();
+    openRules();
+    expect(host.querySelector('.rules')!.textContent).toContain('提示框會留到那一對消掉');
+    closeRules();
 
     fixture.destroy();
   }));

@@ -204,7 +204,7 @@ export class PetMatchService {
 
     // 根據關卡類型應用重力效果
     this.applyLevelGravity(currentState);
-    this.dropBlockedHint(currentState);
+    this.dropDeadHint(currentState);
 
     // 更新狀態
     currentState.score += GAME_CONSTANTS.MATCH_SCORE;
@@ -330,27 +330,24 @@ export class PetMatchService {
     }
   }
 
-  /**
-   * 隱藏提示
-   */
-  hideHint(): void {
-    const currentState = this.gameState();
-    this.clearHint(currentState);
-    this.gameState.set({ ...currentState });
-  }
-
   private clearHint(state: GameState): void {
     state.hintTiles = [];
     state.showHint = false;
   }
 
-  /** 消牌補位之後，提示的那一對可能被擋住了：連不起來就收掉提示 */
-  private dropBlockedHint(state: GameState): void {
+  /**
+   * 提示框留到那一對消掉為止：消牌補位之後，兩張有一張不在盤上，或被擋住連不起來，才收掉。
+   * 補位只改 position、牌還是同一個物件，所以框會跟著牌走
+   */
+  private dropDeadHint(state: GameState): void {
     if (!state.showHint) return;
     const [first, second] = state.hintTiles;
-    if (!this.pathfinding.findPath(first.position, second.position, state.board, state.width, state.height)) {
-      this.clearHint(state);
-    }
+    const onBoard = (tile: Tile) => state.board[tile.position.y][tile.position.x] === tile;
+    const alive =
+      onBoard(first) &&
+      onBoard(second) &&
+      this.pathfinding.findPath(first.position, second.position, state.board, state.width, state.height);
+    if (!alive) this.clearHint(state);
   }
 
   /**
@@ -426,6 +423,7 @@ export class PetMatchService {
       if (remaining <= 0) {
         currentState.gameStatus = GameStatus.TIME_UP;
         currentState.levelStatus = LevelStatus.FAILED;
+        this.clearHint(currentState);
         this.stopAllTimers();
       }
 
