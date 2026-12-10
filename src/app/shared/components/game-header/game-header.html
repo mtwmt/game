@@ -15,20 +15,7 @@
   </div>
 
   <div class="game-header-actions">
-    <!-- GitHub Star 只在首頁（showStar）；窄的時候只留圖示，名稱看 aria-label。不顯示星數，也不載第三方的 iframe -->
-    @if (showStar()) {
-    <a
-      class="btn btn--wood star-btn"
-      href="https://github.com/mtwmt/game"
-      target="_blank"
-      rel="noopener"
-      aria-label="Star：到 GitHub 給這個專案星星（在新分頁開啟）"
-    >
-      <app-icon name="github" />
-      <span class="star-label" aria-hidden="true">Star</span>
-    </a>
-    }
-    <!-- 贊助鈕（首頁與遊戲頁都有）：首頁在 Star 右邊，遊戲頁在首頁鈕左邊（首頁鈕維持最右）
+    <!-- 贊助鈕（首頁與遊戲頁都有）：首頁在最右邊，遊戲頁在首頁鈕左邊（首頁鈕維持最右）
          字依標題列寬切換：「請我喝杯咖啡」→「贊助」→ 只留杯子；兩段字都 aria-hidden，名稱看 aria-label -->
     <a
       class="btn sponsor-btn"

@@ -18,10 +18,10 @@ class HeaderHost {
   readonly events: boolean[] = [];
 }
 
-/** 首頁的標題列：不顯示首頁鈕，顯示 GitHub Star（和 home.html 傳的一樣） */
+/** 首頁的標題列：不顯示首頁鈕（和 home.html 傳的一樣） */
 @Component({
   imports: [GameHeader],
-  template: `<app-game-header title="遊戲中心" [showHome]="false" [showStar]="true" />`,
+  template: `<app-game-header title="遊戲中心" [showHome]="false" />`,
 })
 class HomeHeaderHost {}
 
@@ -81,39 +81,12 @@ describe('GameHeader', () => {
     expect(events()).toEqual([true]);
   });
 
-  describe('GitHub Star', () => {
-    const star = (root: HTMLElement) => root.querySelector<HTMLAnchorElement>('.game-header-actions a.star-btn');
+  it('首頁和遊戲頁都沒有 GitHub 連結（Star 已拿掉）', () => {
+    const home = TestBed.createComponent(HomeHeaderHost);
+    home.detectChanges();
 
-    it('遊戲頁沒有 Star', () => {
-      expect(star(el)).toBeNull();
-      expect(el.querySelector('a[href*="github.com"]')).toBeNull();
-    });
-
-    it('首頁傳 showStar=true：自己的木鈕連到 repo，在新分頁開啟，不再載 ghbtns', () => {
-      const home = TestBed.createComponent(HomeHeaderHost);
-      home.detectChanges();
-      const homeEl = home.nativeElement as HTMLElement;
-      const link = star(homeEl)!;
-
-      expect(link.getAttribute('href')).toBe('https://github.com/mtwmt/game');
-      expect(link.getAttribute('target')).toBe('_blank');
-      expect(link.getAttribute('rel')?.split(/\s+/)).toContain('noopener');
-      expect(link.classList).toContain('btn');
-      expect(link.classList).toContain('btn--wood');
-      expect(homeEl.querySelector('iframe')).toBeNull();
-    });
-
-    it('GitHub 圖示加「Star」字；aria-label 以看得到的字開頭', () => {
-      const home = TestBed.createComponent(HomeHeaderHost);
-      home.detectChanges();
-      const link = star(home.nativeElement as HTMLElement)!;
-
-      expect(link.querySelector('app-icon[name="github"] svg path')).not.toBeNull();
-      const label = link.querySelector('.star-label')!;
-      expect(label.textContent!.trim()).toBe('Star');
-      expect(label.getAttribute('aria-hidden')).toBe('true');
-      expect(link.getAttribute('aria-label')).toMatch(/^Star.*GitHub.*新分頁/);
-    });
+    expect(el.querySelector('a[href*="github.com"]')).toBeNull();
+    expect((home.nativeElement as HTMLElement).querySelector('a[href*="github.com"]')).toBeNull();
   });
 
   describe('贊助鈕', () => {
@@ -170,7 +143,7 @@ describe('GameHeader', () => {
       expect(items.map((item) => item.getAttribute('title') ?? item.getAttribute('aria-label'))).toEqual([SPONSOR_LABEL, '首頁']);
     });
 
-    it('首頁：有贊助鈕，在 Star 右邊（最右邊）；沒有首頁鈕', () => {
+    it('首頁：標題列右邊只有贊助鈕；沒有首頁鈕', () => {
       const home = TestBed.createComponent(HomeHeaderHost);
       home.detectChanges();
       const homeEl = home.nativeElement as HTMLElement;
@@ -178,7 +151,7 @@ describe('GameHeader', () => {
       expect(sponsorButton(homeEl)?.getAttribute('href')).toBe(SPONSOR_LINK.href);
       expect(homeEl.querySelector('a[aria-label="首頁"]')).toBeNull();
       const items = [...homeEl.querySelectorAll('.game-header-actions > *')];
-      expect(items.map((item) => item.getAttribute('title') ?? item.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^Star/), SPONSOR_LABEL]);
+      expect(items.map((item) => item.getAttribute('title') ?? item.getAttribute('aria-label'))).toEqual([SPONSOR_LABEL]);
     });
   });
 });
