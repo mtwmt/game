@@ -23,8 +23,6 @@ export class GameHeader {
   gameRules = input<GameRule | null>(null);
   /** 首頁本身不顯示「首頁」按鈕 */
   showHome = input(true);
-  /** GitHub Star 只放首頁（傳 true）；遊戲頁不顯示，2026-12-07 使用者決定 */
-  showStar = input(false);
   /** 贊助鈕（每頁都有）：連結、看得到的字都和首頁的贊助區共用同一份 */
   protected readonly sponsor = SPONSOR_LINK;
 
