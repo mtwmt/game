@@ -56,7 +56,7 @@ function inspect({ setupProblems, solve }, fen, first, moves) {
   if (count < 3 || count > 7) problems.push(`子數 ${count}`);
   const solution = solve(fen, first, moves);
   if (solution.shortest !== moves) problems.push(`最少步數是 ${solution.shortest ?? `超過 ${moves}`}，不是 ${moves}`);
-  if (solution.firstMoves.length > 2) problems.push(`第一步正解有 ${solution.firstMoves.length} 個`);
+  if (solution.firstMoves.length !== 1) problems.push(`第一步正解有 ${solution.firstMoves.length} 個`);
   return { problems, count, ...solution };
 }
 
@@ -64,14 +64,14 @@ function buildPuzzles(solver) {
   const entries = JSON.parse(readFileSync(INPUT, 'utf8')).sort((a, b) => a.moves - b.moves);
   const ids = entries.map((entry) => entry.id);
   if (ids.some((id, i) => !/^basic-\d+$/.test(id) || ids.indexOf(id) !== i)) throw new Error('id 要是不重複的 basic-<數字>');
-  const puzzles = entries.map(({ id, theme, name, fen, first, moves }) => {
+  const puzzles = entries.map(({ id, theme, pattern, fen, first, moves }) => {
     const result = inspect(solver, fen, first, moves);
-    if (result.problems.length) throw new Error(`${id} ${name} ${fen}：${result.problems.join('；')}`);
+    if (!pattern) throw new Error(`${id} 沒有殺法名稱 pattern`);
+    if (result.problems.length) throw new Error(`${id} ${pattern} ${fen}：${result.problems.join('；')}`);
     console.log(
-      `${id} ${name} ${moves} 步 ${result.count} 子 第一步 ${result.firstMoves.join(' ')} 解法 ${result.lines.length} 條`
+      `${id} ${pattern} ${moves} 步 ${result.count} 子 第一步 ${result.firstMoves.join(' ')} 解法 ${result.lines.length} 條`
     );
-    const source = `本站自編・${name}`;
-    return { id, theme, level: LEVELS[moves], fen, first, moves, lines: result.lines, source };
+    return { id, theme, level: LEVELS[moves], fen, first, moves, lines: result.lines, pattern, source: `本站自編・${pattern}` };
   });
   writeFileSync(OUTPUT, HEADER + JSON.stringify(puzzles, null, 1) + ';\n');
   console.log(`寫入 ${puzzles.length} 題：${OUTPUT}`);

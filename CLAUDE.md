@@ -33,8 +33,8 @@
   - `utils/chinese-chess-config.ts` - XQWLight 原版評分表、難度設定
   - `chinese-chess-ai.service.ts` - AI 策略管理器
   - `utils/chinese-chess-notation.ts` - 中式記譜（紅方中文數字、黑方阿拉伯數字；同一路多顆同兵種用前／後，三顆用前／中／後）
-  - `endgame/` - 殘局模式：`basic-mate-puzzles.ts` 少子殺局（本站自編）、`endgame-puzzles.ts` 殺局題庫（由 `scripts/endgame/convert-puzzles.py` 轉檔產生、動態 import；題目 CCPD（CC BY 4.0）、答案樹 xiangqi-coach（MIT），出處見該資料夾 README）、`endgame-utils.ts`（種類、FEN、ICCS、解法樹、主題篩選、進度）、`puzzle-list/`（題目清單彈窗獨立元件）
-  - 測試：`chinese-chess.service.spec.ts`、`chinese-chess.spec.ts`、`utils/chinese-chess-notation.spec.ts`、`endgame/endgame-utils.spec.ts`、`endgame/endgame-puzzles.spec.ts`（在 `npm test` 裡重播 75 題全部 4232 條解法）、`endgame/basic-mate-puzzles.spec.ts`（少子殺局；解題器 `endgame/mate-solver.ts`、出題腳本 `scripts/endgame/solve-basic-mates.mjs`、找局面的 `find-basic-mates.mjs`）
+  - `endgame/` - 殘局模式：`basic-mate-puzzles.ts` 少子殺局（本站自編）、`endgame-puzzles.ts` 殺局題庫（由 `scripts/endgame/convert-puzzles.py` 轉檔產生、動態 import；題目 CCPD（CC BY 4.0）、答案樹 xiangqi-coach（MIT），出處見該資料夾 README）、`tactic-puzzles.ts` 得子題庫（CCPD 局面、答案由本站計算，動態 import；出題用的 `tactic-solver.ts`、`tactic-mine.ts`、`ccpd-parser.ts` 畫面不引用、不進建置產物）、`endgame-utils.ts`（種類、FEN、ICCS、解法樹、主題篩選、進度）、`puzzle-list/`（題目清單彈窗獨立元件）
+  - 測試：`chinese-chess.service.spec.ts`、`chinese-chess.spec.ts`、`utils/chinese-chess-notation.spec.ts`、`endgame/endgame-utils.spec.ts`、`endgame/endgame-puzzles.spec.ts`（在 `npm test` 裡重播 75 題全部 4232 條解法）、`endgame/tactic-puzzles.spec.ts`（得子：重新解每一題、答案樹一字不差）、`endgame/ccpd-parser.spec.ts`（CCPD 棋譜解析 75/75）、`endgame/basic-mate-puzzles.spec.ts`（少子殺局；解題器 `endgame/mate-solver.ts`、出題腳本 `scripts/endgame/solve-basic-mates.mjs`、找局面的 `find-basic-mates.mjs`）
 - `src/app/shared/` - 共享程式
   - `components/game-header/` - 標題列（規則、贊助、首頁；GitHub Star 只在首頁：首頁傳 `[showHome]="false" [showStar]="true"`，是自己的木鈕連到 repo、不顯示星數，離贊助鈕 16px；贊助鈕每頁都有，木底蜂蜜斜面，窄的時候依標題列寬度用 `@container` 依序縮：首頁鈕只留圖示 →「請我喝杯咖啡」改「贊助」、Star 只留圖示 → 只留杯子）
   - `components/modal/` - 木框紙底彈窗（Esc 關閉、焦點管理、選用 `returnFocus` 指定關閉後焦點目標）
@@ -118,7 +118,7 @@ protected readonly gameRules: GameRule = {
 - **寵物連連看 (Pet Connect)**: 5 關、限時、重力補位、重排／提示次數、SVG 連線、最高分；切到別的分頁或看規則時倒數暫停，回來自動繼續；提示框留到那一對消掉為止（認牌不認格子，補位後跟著走；連不起來、重排、換關、新遊戲、時間到才收），框亮著時再按提示不扣次數
 - **踩地雷 (Minesweeper)**: 多難度（記住上次選擇）、計時、右鍵或 F 鍵插旗、點數字翻開周圍、各盤面最佳時間；手機專家盤面依螢幕計算、至少 11×12／23 雷；過關後第二顆鈕是「挑戰中級／專家」「回到初級」；切到別的分頁或看規則時計時暫停，回來自動繼續
 - **中國象棋 (Chinese Chess)**: 雙人、對電腦（訊息列的「難度」鈕隨時可換簡單／中等／困難、開局可改執黑）或殘局，悔棋（分出勝負後停用）、訊息列文字寫出輪到誰、殘局提示只標答案落點、SVG 棋盤、上一步標示、中式記譜（黑方阿拉伯數字；同一路多顆用前／中／後）棋譜彈窗；沒有計時，看規則不用暫停
-  - 殘局：兩種題——「殺局」75 題（一步殺 10、兩步殺 23、三步殺 42）與「少子殺局」18 題（本站自編，`basic-mate-puzzles.ts`），限定步數內將死或困斃對方；對方照題庫解法應著，走錯退回，有提示、選題清單（操作列「選題」鈕帶 `grid` 格子圖示、操作列寬度 ≥ 320px 時顯示「選題」字樣（320px 窄螢幕只留圖示與題號），從雙人／電腦切進殘局時自動打開清單並捲到目前題，關閉後焦點回選題鈕；清單頂端切種類、下面是全部／車馬／馬炮／車炮／其他主題篩選；切種類、切篩選只是瀏覽，點了題目才生效；篩選僅記在記憶體、不寫入 localStorage，上一題／下一題與題號跟隨種類與篩選範圍）與訊息列「種類・主題」顯示，進度存 localStorage `chess-endgame`（兩種共用過關紀錄、各自記住目前題，相容舊資料）
+  - 殘局：三種題——「殺局」75 題（一步殺 10、兩步殺 23、三步殺 42）與「少子殺局」18 題（本站自編，`basic-mate-puzzles.ts`），限定步數內將死或困斃對方，第三種「得子」（`tactic-puzzles.ts`，CCPD 局面、答案由本站計算；過關＝走完解法最後一步、對方在解法裡沒有應著，途中將死也算；分組標題「一步得子」…，訊息列「得子：先走方，N 步內贏得子力」（不放兵種組合），過關訊息帶 `gain`：「過關！得車」；少子殺局過關帶殺法名稱 `pattern`（沒有就取 `source`「本站自編・」後面的字）：「過關！馬後炮」；殺局過關分「過關！將死」「過關！困斃」）；對方照題庫解法應著，走錯退回，有提示、選題清單（操作列「選題」鈕帶 `grid` 格子圖示、操作列寬度 ≥ 320px 時顯示「選題」字樣（320px 窄螢幕只留圖示與題號），從雙人／電腦切進殘局時自動打開清單並捲到目前題，關閉後焦點回選題鈕；清單頂端切種類、下面是篩選（殺局、少子殺局：全部／車馬／馬炮／車炮／其他主題；得子：全部／得車／得馬／得炮，依題目的 `gain`）；切種類、切篩選只是瀏覽，點了題目才生效；篩選僅記在記憶體、不寫入 localStorage，上一題／下一題與題號跟隨種類與篩選範圍）與訊息列「種類・主題」顯示，進度存 localStorage `chess-endgame`（三種共用過關紀錄、各自記住目前題，相容舊資料）
     - 進出殘局會保存原本的對局，回到雙人／電腦時擺回去
     - 題庫載入失敗時訊息列顯示錯誤，可以按「重試」；重試仍失敗改成「還是載入不了，請重新整理頁面。」＋「重新整理」（玩家按了才重新整理，不會自動重新整理）；重試中是同一顆按鈕標成 `aria-disabled`，焦點留在上面
     - 離線時的失敗不累計，顯示「目前離線，連上網路後再按重試。」＋「重試」，不給重新整理；顯示「重新整理」之後才斷線的，按下去也改回離線訊息與「重試」

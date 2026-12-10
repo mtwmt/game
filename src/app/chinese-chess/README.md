@@ -34,10 +34,17 @@ src/app/chinese-chess/
     ├── replay-line.ts                 # 測試輔助：用本站規則重播解法
     ├── endgame-puzzles.ts             # 殺局題庫（自動產生，動態 import，請勿手動編輯）
     ├── endgame-puzzles.spec.ts        # 用本站規則重播全部 4232 條解法
+    ├── tactic-puzzles.ts              # 得子題庫（CCPD 局面、答案由本站計算，自動產生，動態 import，請勿手動編輯）
+    ├── tactic-puzzles.spec.ts         # 重新解每一題、答案樹一字不差、重播合法、終點規則、困斃算輸
+    ├── tactic-solver.ts               # 得子解題器（出題與測試用，畫面不引用、不進建置產物）
+    ├── tactic-mine.ts                 # 從 CCPD 棋譜挖得子候選局面（出題腳本用，畫面不引用、不進建置產物）
+    ├── ccpd-parser.ts                 # CCPD 棋譜解析（出題與測試用，畫面不引用、不進建置產物）
+    ├── ccpd-parser.fixtures.ts        # 解析測試用的 CCPD 棋譜片段（CC BY 4.0，檔頭有出處）
+    ├── ccpd-parser.spec.ts            # 解析驗收（75/75，fixture 不依賴 docs/）
     └── README.md                      # 題庫來源與授權：題目 CCPD（CC BY 4.0）、答案樹 xiangqi-coach（MIT）
 ```
 
-題庫的轉檔腳本在專案根目錄的 `scripts/endgame/convert-puzzles.py`（見「殘局模式 → 重新產生題庫」）；少子殺局由 `scripts/endgame/solve-basic-mates.mjs` 產生，`scripts/endgame/find-basic-mates.mjs` 幫忙找局面（見 `endgame/README.md`）。
+題庫的轉檔腳本在專案根目錄的 `scripts/endgame/convert-puzzles.py`（見「殘局模式 → 重新產生題庫」）；少子殺局由 `scripts/endgame/solve-basic-mates.mjs` 產生，`scripts/endgame/find-basic-mates.mjs` 幫忙找局面；得子題庫由 `scripts/endgame/mine-tactics.mjs`（出題，另有 `ccpd-scan.mjs`、`tactic-count.mjs` 等量測腳本）產生（都見 `endgame/README.md`，得子見該檔「得子」一節）。
 
 ## 架構設計模式
 
@@ -528,18 +535,20 @@ triggerAIMove()
 
 ### 玩法
 
-- 操作列的玩法選「殘局」。題目分兩種（`ENDGAME_KINDS`），在題目清單彈窗裡切換：
+- 操作列的玩法選「殘局」。題目分三種（`ENDGAME_KINDS`），在題目清單彈窗裡切換：
   - **殺局**（`kill`）：CCPD 實戰題 75 題，依限制手數排列：一步殺 10 題（第 1–10 題）、兩步殺 23 題（第 11–33 題）、三步殺 42 題（第 34–75 題）；紅先 59 題、黑先 16 題。
   - **少子殺局**（`basic`）：本站自編、盤上子很少的經典殺法，資料在 `basic-mate-puzzles.ts`，題數從資料計算。
+  - **得子**（`tactic`）：CCPD 局面、答案由本站計算（`tactic-puzzles.ts`，歸資料端）。過關是走完解法最後一步（`nextMoves` 在這一步之後沒有下一著，也就是對方沒有應著），不必分出勝負；途中真的將死對方也算。過關後 `tacticDone` 讓棋盤停用，訊息列「過關！得車」（`EndgamePuzzle.gain` 選用，沒有就只寫「過關！」）。分組標題「一步得子」「兩步得子」（`ENDGAME_GROUP_LABELS`）。
+  - 過關訊息（`solvedDetail`）：殺局「過關！將死」「過關！困斃」；少子殺局「過關！馬後炮」（`EndgamePuzzle.pattern` 選用，沒有就取 `source` 裡「本站自編・」後面的字）；得子「過關！得車」（`gain`），途中將死則「過關！將死」；最後一題在後面加「這是最後一題。」。
   - 新增種類：`EndgameKind` 加值、`ENDGAME_KINDS` 加名稱、`importPuzzles()` 加一個 import，清單頁尾補上出處。
-- 訊息列寫「種類・主題」，例如「殺局・馬炮：黑先，1 步內取勝」「少子殺局・雙炮：紅先，1 步內取勝」（窄的時候排成兩行，仍在 36px 內：320 寬兩種題都是，390 寬的少子殺局也是）。
+- 訊息列寫「種類・主題」，得子不放主題、寫「得子：紅先，N 步內贏得子力」（`ENDGAME_GOAL`），例如「殺局・馬炮：黑先，1 步內取勝」「少子殺局・雙炮：紅先，1 步內取勝」（窄的時候排成兩行，仍在 36px 內：320 寬三種題都是，390 寬的少子殺局也是；得子 320 寬是「得子：紅先，／2 步內贏得子力」兩行，390 寬一行）。
 - 目標：在限定步數內將死對方，讓對方無棋可走（困斃）也算。
 - 玩家走先走的那一方，對方由題庫應著。黑先的題目棋盤翻轉，玩家永遠在下方。
 - 走的不在解法裡：棋子先落下，訊息列顯示「這步不在解法裡。」；約 0.9 秒後退回原位，訊息才換成「這步不在解法裡，已退回。」（文字不比畫面早一步），這一句留到玩家下一次點棋盤。次數不限。
 - 「提示」直接在棋盤上選好該走的那顆棋，只用朱砂虛線圈標出該走到的一點（其他合法落點不亮），訊息列寫出記譜（例如「提示：前車平五」）；「重來」重擺這一題。
 - 操作列右側是「上一題／選題／下一題」。選題鈕採 `grid` 2×2 格子圖示搭配「選題」字樣與範圍內題號（`.btn-count`；操作列 `.controls` 以 `@container controls (width < 320px)` 在 320px 窄螢幕隱藏「選題」字樣只留圖示與題號，360px 以上顯示完整 `[⊞ 選題 1/75]`；`aria-label`「選題，殺局，第 1 題，共 75 題」，有主題篩選時例如「選題，殺局，車馬，第 1 題，共 35 題」），題號與上一題／下一題都在目前種類與篩選範圍內。
 - **切進殘局自動開清單**：從「雙人／電腦」切進「殘局」時，題庫就緒後自動打開題目清單彈窗（獨立元件 `endgame/puzzle-list/`），焦點移入彈窗關閉鈕並把目前這一題捲到可視範圍中間（`scrollIntoView({ block: 'center' })`，不會貼在上下緣）；若載入期間已切走、載入失敗（保留重試後焦點落「提示」鈕）或畫面上已有其他開啟中的彈窗（例如規則）則不自動打開。無論是手動點選題或自動開啟，關閉彈窗（Esc、關閉鈕、點遮罩或選題）後由 `Modal.returnFocus` 將焦點直接還給選題鈕（`.puzzle-btn`）。
-- 題目清單彈窗頂部固定兩列：種類分段選擇（`.segmented`，各附題數；沒有題目的種類停用），下面是五顆 36px 主題篩選鈕（全部／車馬／馬炮／車炮／其他，題數依正在看的種類計算，0 題停用）。下方依一步殺、兩步殺、三步殺分組（沒有題目的組不顯示），已過關的格子是木色底，該種類停著的那一題格子裡有一圈內框（鍵盤焦點框畫在格子外，兩者分得開）；頁尾顯示已過關題數與該種類的出處。彈窗內文固定在 Modal 的上限高度（在 `app-modal` 上設 `--modal-body-height`），切到題數少的種類時彈窗不縮放、按鈕不跳動。
+- 題目清單彈窗頂部固定兩列：種類分段選擇（`.segmented`，各附題數；沒有題目的種類停用），下面是 36px 篩選鈕，題數依正在看的種類計算、0 題停用：殺局與少子殺局是五顆主題（全部／車馬／馬炮／車炮／其他），得子是四顆依得到的子（全部／得車／得馬／得炮，從 `gain` 算；得子的兵種組合對玩家沒有意義所以不用主題）。篩選的種類差異集中在 `endgame-utils.ts` 的 `buildFilterOptions`、`matchesFilter`、`filterLabel`、`filterGroupLabel`。下方依一步殺、兩步殺、三步殺（得子是一步得子、兩步得子）分組（沒有題目的組不顯示），已過關的格子是木色底，該種類停著的那一題格子裡有一圈內框（鍵盤焦點框畫在格子外，兩者分得開）；頁尾顯示已過關題數與該種類的出處。彈窗內文固定在 Modal 的上限高度（在 `app-modal` 上設 `--modal-body-height`），切到題數少的種類時彈窗不縮放、按鈕不跳動。
 - **清單裡切種類、切主題只是瀏覽**（`browseKind`、`browseFilter`）：點了某一題才生效（`choosePuzzle`）；按關閉、Esc 或點遮罩，題目、種類、篩選、進度都不變。每次打開清單都從生效中的種類與主題看起，並把目前這一題捲到可視範圍中間；瀏覽範圍裡沒有停著的題就捲到最上面。瀏覽時換到別的種類，主題從「全部」看起，換回生效中的種類時帶回生效中的主題。
 - 過關時棋盤停用，鍵盤焦點交給訊息列最後一顆按鈕：「下一題」；最後一題是「重來」。對方應著、走錯退回時焦點留在棋盤上。
 - 換題、重來時（`prevPuzzle`、`nextPuzzle`、殘局的 `resetGame`，都先呼叫 `keepFocusOnBoard()`）：按下的按鈕在換題後不見了（過關後訊息列的「下一題」「重來」換成「提示」「重來」）或變成停用（操作列換到第一題／最後一題），焦點會掉到 body，改交給棋盤的 Tab 停留點（`tabindex="0"` 的交叉點），鍵盤使用者可以直接用方向鍵接著走。按鈕還在、還能按的不動。從題目清單選題時由彈窗把焦點還給「選題」。
@@ -554,7 +563,7 @@ selectMode('endgame')
   → cancelPendingAI()，isVsAI 設為 false，失敗次數 puzzleLoadFailures 歸零、離線旗標 puzzlesOffline 清掉
   → 題庫已載入：loadPuzzle(記憶體裡目前種類的題) → maybeAutoOpenPuzzleList() 自動打開題目清單（已有其他彈窗開著則略過）
   → 第一次進殘局：startLoadingPuzzles() → loadPuzzles()
-      （ENDGAME_PUZZLE_LOADER 注入，一次回傳兩種題 { kill, basic }；預設動態 import 兩個題庫檔，各是獨立的 chunk，任一個失敗就算載入失敗）
+      （ENDGAME_PUZZLE_LOADER 注入，一次回傳三種題 { kill, basic, tactic }；預設動態 import 三個題庫檔，各是獨立的 chunk，任一個失敗就算載入失敗）
       → 成功（onPuzzlesLoaded）：loadEndgameProgress()（只在這時讀一次），過關紀錄整份保留（認不得的 id 也留著），
               種類 = 上次停的（沒有紀錄或那一種沒題目就是殺局），
               題 = 該種類上次停的；沒有紀錄就是第一題還沒過關的 → loadPuzzle()
@@ -669,7 +678,7 @@ localStorage 的 `chess-endgame`（`endgame-utils.ts` 的 `loadEndgameProgress()
 { "solved": ["ccpd-endgame-10-p24", "basic-1"], "current": "ccpd-endgame-13-p4", "kind": "basic", "kindCurrent": { "basic": "basic-2" } }
 ```
 
-- `solved` 是兩種題共用的過關 id（id 不重複）。記 id 不記題號，題庫重新排序後進度還在；認不得的 id 也保留，只是不計入畫面上的題數。
+- `solved` 是三種題共用的過關 id（id 不重複）。記 id 不記題號，題庫重新排序後進度還在；認不得的 id 也保留，只是不計入畫面上的題數。
 - `current` 是殺局停的那一題（意義和只有一種題的舊版相同）；`kind` 是上次停在哪個種類，`kindCurrent` 是其他種類各自停的題。舊進度沒有後兩欄，讀進來就是殺局。
 - 寫入：`loadPuzzle()`（進入殘局、換題、重來）與過關時。讀取：只在第一次載入題庫時讀一次；之後重進殘局沿用記憶體裡的 `solvedIds`、種類與各種類停的題。
 - 讀寫都包在 try/catch 裡，沒有 localStorage（預先渲染、無痕模式）時從頭開始，這次開啟期間的進度仍留在記憶體裡。
@@ -677,16 +686,18 @@ localStorage 的 `chess-endgame`（`endgame-utils.ts` 的 `loadEndgameProgress()
 
 ### 來源與授權
 
-題庫分兩部分、兩種授權：
+殺局的題庫分兩部分、兩種授權（少子殺局是本站自編；得子的來源另見本節最後）：
 
 - **題目**（局面、限制手數、主題、難度、出處）：Chinese Chess Practical Dataset (CCPD)，Copyright (c) 2026 Yu-Han Tseng；署名 Yu-Han Tseng and Bo-Nian Chen (2026)；CC BY 4.0。
 - **答案樹**（`lines`，全部必勝變化）：xiangqi-coach 從 CCPD 截取局面後以引擎重建，MIT 授權（Copyright (c) 2026 Amadeus and Xiangqi Coach contributors；Copyright (c) 2026 XiangqiNotebook Contributors）。
 
+**得子**（`tactic-puzzles.ts`）只取用 CCPD 的局面（CC BY 4.0，經截取局面），答案（`lines`）、主題、難度與 `gain` 都由本站計算或標示，不掛 xiangqi-coach；題目清單頁尾（得子）寫「局面取自 CCPD（Yu-Han Tseng、Bo-Nian Chen，2026，CC BY 4.0，經截取局面），答案由本站計算（授權全文）」並連到授權檔。
+
 完整的出處、本站的修改與 MIT 授權全文見 [`endgame/README.md`](endgame/README.md)。
 
-畫面上的標示有兩處：題目清單彈窗的頁尾（`endgame/puzzle-list/puzzle-list.html`）、規則彈窗（`gameRules`）；題庫檔 `endgame-puzzles.ts` 開頭的註解也有。改動題庫或版面時這些標示要留著。
+畫面上的標示有兩處：題目清單彈窗的頁尾（`endgame/puzzle-list/puzzle-list.html`，依正在看的種類換內容）、規則彈窗（`gameRules`）；題庫檔 `endgame-puzzles.ts`、`tactic-puzzles.ts` 開頭的註解也有。改動題庫或版面時這些標示要留著。
 
-頁尾的「MIT 授權」連到網站上的授權檔 `public/licenses/endgame-puzzles.txt`（建置後在 `dist/game/browser/licenses/`，網址是網站根目錄下的 `licenses/endgame-puzzles.txt`；連結用相對路徑，跟著 `<base href>` 走）。內容是 CCPD 的署名、版權行、CC BY 4.0 連結與修改說明，以及 xiangqi-coach 的兩行版權聲明與 MIT 全文，和 `endgame/README.md` 一致。建置時註解會被拿掉、README 不會部署，MIT 要求附上的版權聲明與許可文字靠這個檔跟著網站出去。UTF-8，開頭加 BOM：`ng serve` 回的 `text/plain` 沒有宣告編碼，沒有 BOM 時 Chrome 會當成 Big5 顯示亂碼；建置後的伺服器回 `text/plain; charset=utf-8`，有沒有 BOM 都正常。
+殺局頁尾的「MIT 授權」、得子頁尾的「授權全文」連到網站上的授權檔 `public/licenses/endgame-puzzles.txt`（建置後在 `dist/game/browser/licenses/`，網址是網站根目錄下的 `licenses/endgame-puzzles.txt`；連結用相對路徑，跟著 `<base href>` 走）。內容分三節：一、CCPD 的署名、版權行、CC BY 4.0 連結與修改說明；二、xiangqi-coach 的兩行版權聲明與 MIT 全文；三、得子題（局面取自 CCPD、答案由本站計算、與 xiangqi-coach 無關）。和 `endgame/README.md` 一致。建置時註解會被拿掉、README 不會部署，MIT 要求附上的版權聲明與許可文字靠這個檔跟著網站出去。UTF-8，開頭加 BOM：`ng serve` 回的 `text/plain` 沒有宣告編碼，沒有 BOM 時 Chrome 會當成 Big5 顯示亂碼；建置後的伺服器回 `text/plain; charset=utf-8`，有沒有 BOM 都正常。
 
 ### 重新產生題庫
 
@@ -819,12 +830,14 @@ npm test
 | ---- | ---- |
 | `chinese-chess.service.spec.ts` | 帥將落點（被仕擋住、卒貼身時的逃路）、換了盤面不會拿到舊落點；對照用的合法棋是獨立算法（在複製的棋盤上走一步，再問 `isInCheck`、`wouldKingsFaceEachOther`） |
 | `utils/chinese-chess-notation.spec.ts` | 記譜：紅黑基本寫法、前／後（第 67、74、63、42 題的提示）、三顆與四五顆兵 |
-| `chinese-chess.spec.ts` | 元件：進出殘局保存對局（含輪到電腦時接著想、題庫載入中就離開、載入失敗後離開、雙人進殘局後從「電腦」離開時電腦接著走、執黑時載入中與還原後的棋盤方向）、題庫載入失敗與重試（重試仍失敗改成重新整理、離線時不累計也不給重新整理、顯示重新整理後才斷線、題庫資料有問題或是空的也走失敗流程、重試中與成功後的焦點、晚到的舊失敗不算）、進度只讀一次、提示選子、走錯訊息（退回前後兩句）、新動作蓋掉舊訊息、還剩 N 步、過關後焦點、換題與重來後焦點交給棋盤、種類切換（題數、範圍內上下題、訊息列、出處）、只瀏覽不選題就關掉時什麼都不變、各種類記住目前題、舊進度相容、少子殺局沒題目與載入失敗、主題篩選（5 顆動態題數、範圍內上下題、空步數分組隱藏、不寫入 localStorage）、切進殘局自動開題目清單（捲到目前題、Esc／選題關閉焦點回選題鈕、不重複打開、載入中切走或已有其他彈窗時不自動開） |
-| `endgame/endgame-utils.spec.ts` | FEN、ICCS、解法樹、主題篩選計算、進度讀寫 |
+| `chinese-chess.spec.ts` | 元件：進出殘局保存對局（含輪到電腦時接著想、題庫載入中就離開、載入失敗後離開、雙人進殘局後從「電腦」離開時電腦接著走、執黑時載入中與還原後的棋盤方向）、題庫載入失敗與重試（重試仍失敗改成重新整理、離線時不累計也不給重新整理、顯示重新整理後才斷線、題庫資料有問題或是空的也走失敗流程、重試中與成功後的焦點、晚到的舊失敗不算）、進度只讀一次、提示選子、走錯訊息（退回前後兩句）、新動作蓋掉舊訊息、還剩 N 步、過關後焦點、換題與重來後焦點交給棋盤、種類切換（三種：題數、範圍內上下題、訊息列、出處）、得子（走完解法末端或途中將死過關、走錯退回、過關後棋盤停用、「過關！得車」）、過關訊息（殺局將死／困斃、少子殺局殺法名稱）、只瀏覽不選題就關掉時什麼都不變、各種類記住目前題、舊進度相容、少子殺局沒題目與載入失敗、主題篩選（5 顆動態題數、範圍內上下題、空步數分組隱藏、不寫入 localStorage）、得子依得到的子篩選（4 顆、題數從 gain 算、換種類回到「全部」、只瀏覽不生效）、切進殘局自動開題目清單（捲到目前題、Esc／選題關閉焦點回選題鈕、不重複打開、載入中切走或已有其他彈窗時不自動開） |
+| `endgame/endgame-utils.spec.ts` | FEN、ICCS、解法樹、主題篩選計算、依種類的篩選（得子依 gain）、進度讀寫 |
 | `endgame/endgame-puzzles.spec.ts` | 用本站規則重播殺局 75 題、4232 條解法（約 1 秒） |
-| `endgame/basic-mate-puzzles.spec.ts` | 少子殺局：重播全部解法、答案樹與解題器一致、沒有更快的殺法、id 不重複（重播程式在 `endgame/replay-line.ts`） |
+| `endgame/tactic-puzzles.spec.ts` | 得子：重新解每一題、答案樹和題庫一字不差、每條解法用本站規則重播都合法、終點規則（吃子或走完對方無棋可走）、困斃算輸、題數與分布（歸資料端） |
+| `endgame/ccpd-parser.spec.ts` | CCPD 棋譜解析：75/75 驗收（fixture 在 `ccpd-parser.fixtures.ts`，不依賴 docs/）（歸資料端） |
+| `endgame/basic-mate-puzzles.spec.ts` | 少子殺局：重播全部解法、答案樹與解題器一致、沒有更快的殺法、id 不重複、`pattern` 與 `source`（「本站自編・」＋殺法名）一致、同名殺法的終局型（紅方子力與相對黑將的位置，含鏡像）不重複、第一步正解唯一（重播程式在 `endgame/replay-line.ts`） |
 
-元件測試從 DOM 點擊驅動，計時器用 `fakeAsync`／`tick`；元件要在測試自己的 `fakeAsync` 裡建立，計時器才會被推進。題庫載入、重新整理、有沒有網路都用 `InjectionToken` 注入（`ENDGAME_PUZZLE_LOADER`、`PAGE_RELOAD`、`IS_ONLINE`，定義在 `chinese-chess.ts`，附 factory），測試用 `providers` 換成成功、失敗或等待中的載入函式、`jest.fn()` 與可以切換的連線狀態，不改元件的私有欄位；三個 factory 的預設值另有一個頂層 describe 測（真的動態載入兩種題庫、呼叫 `location.reload`、讀 `navigator.onLine`，沒有 `defaultView` 時不丟例外）。電腦走子在 `setTimeout` 裡用原生 `await` 等引擎，fakeAsync 推不動，「從電腦離開時電腦接著走」那一條用真的計時器（約 0.6 秒）。
+元件測試從 DOM 點擊驅動，計時器用 `fakeAsync`／`tick`；元件要在測試自己的 `fakeAsync` 裡建立，計時器才會被推進。題庫載入、重新整理、有沒有網路都用 `InjectionToken` 注入（`ENDGAME_PUZZLE_LOADER`、`PAGE_RELOAD`、`IS_ONLINE`，定義在 `chinese-chess.ts`，附 factory），測試用 `providers` 換成成功、失敗或等待中的載入函式、`jest.fn()` 與可以切換的連線狀態，不改元件的私有欄位；三個 factory 的預設值另有一個頂層 describe 測（真的動態載入三種題庫、呼叫 `location.reload`、讀 `navigator.onLine`，沒有 `defaultView` 時不丟例外）。電腦走子在 `setTimeout` 裡用原生 `await` 等引擎，fakeAsync 推不動，「從電腦離開時電腦接著走」那一條用真的計時器（約 0.6 秒）。
 
 核心邏輯都是純函數，易於單元測試：
 

@@ -6,6 +6,7 @@ import { EndgameKind } from './endgame.interface';
 export const ENDGAME_KINDS: readonly { value: EndgameKind; label: string }[] = [
   { value: 'kill', label: '殺局' },
   { value: 'basic', label: '少子殺局' },
+  { value: 'tactic', label: '得子' },
 ];
 
 export function endgameKindLabel(kind: EndgameKind): string {
@@ -69,6 +70,61 @@ export function themeFilterLabel(filter: EndgameThemeFilter): string {
   if (filter === 'all') return '全部';
   if (filter === 'other') return '其他';
   return filter;
+}
+
+/** 得子題得到的子：得子的篩選依這個分（不依兵種組合，中局局面的組合對玩家沒有意義） */
+export const TACTIC_GAINS = ['車', '馬', '炮'] as const;
+export type EndgameGain = (typeof TACTIC_GAINS)[number];
+
+/** 題目清單的篩選：殺局、少子殺局依主題，得子依得到的子（兩邊的值不重複） */
+export type EndgameFilter = EndgameThemeFilter | EndgameGain;
+
+export interface EndgameFilterOption {
+  value: EndgameFilter;
+  label: string;
+  count: number;
+}
+
+/** 這個種類的篩選是不是依得到的子 */
+function filtersByGain(kind: EndgameKind): boolean {
+  return kind === 'tactic';
+}
+
+/** 判斷某題是否符合目前種類的篩選 */
+export function matchesFilter(
+  kind: EndgameKind,
+  puzzle: { theme: string; gain?: string },
+  filter: EndgameFilter
+): boolean {
+  if (!filtersByGain(kind)) return matchesThemeFilter(puzzle.theme, filter as EndgameThemeFilter);
+  return filter === 'all' || puzzle.gain === filter;
+}
+
+/** 目前種類的篩選選項與題數（沒有題目的選項題數為 0，畫面上停用） */
+export function buildFilterOptions(
+  kind: EndgameKind,
+  puzzles: readonly { theme: string; gain?: string }[]
+): EndgameFilterOption[] {
+  if (!filtersByGain(kind)) return buildThemeFilterOptions(puzzles);
+  return [
+    { value: 'all', label: '全部', count: puzzles.length },
+    ...TACTIC_GAINS.map((gain) => ({
+      value: gain,
+      label: `得${gain}`,
+      count: puzzles.filter((puzzle) => puzzle.gain === gain).length,
+    })),
+  ];
+}
+
+/** 篩選名稱（用於 aria-label） */
+export function filterLabel(kind: EndgameKind, filter: EndgameFilter): string {
+  if (filter === 'all') return '全部';
+  return filtersByGain(kind) ? `得${filter}` : themeFilterLabel(filter as EndgameThemeFilter);
+}
+
+/** 篩選按鈕群組的無障礙名稱 */
+export function filterGroupLabel(kind: EndgameKind): string {
+  return filtersByGain(kind) ? '得到的子' : '主題篩選';
 }
 
 /** FEN 字母對應的棋子；象、馬各有兩種常見寫法 */

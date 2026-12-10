@@ -26,6 +26,22 @@ const BASIC: readonly EndgamePuzzle[] = [
   { id: 'basic-2', theme: '雙炮', level: '入門', fen: '3k5/9/9/3C5/C8/9/9/9/9/4K4', first: 'red', moves: 1, lines: ['a5d5'], source: '本站自編・重炮' },
 ];
 
+/** 得子：t-1 紅車一步吃炮（沒有應著）；t-2 紅車先上、黑將應著、再吃卒（解法 3 步，得卒） */
+const TACTIC: readonly EndgamePuzzle[] = [
+  { id: 't-1', theme: '車馬', level: '入門', fen: '3k5/9/9/9/c8/9/9/9/9/R3K4', first: 'red', moves: 1, lines: ['a0a5'], source: '假資料' },
+  {
+    id: 't-2',
+    theme: '車炮',
+    level: '入門',
+    fen: '3k5/9/9/9/9/8p/9/9/9/R3K4',
+    first: 'red',
+    moves: 2,
+    lines: ['a0a4 d9d8 a4i4'],
+    gain: '卒',
+    source: '假資料',
+  },
+];
+
 describe('ChineseChess', () => {
   let fixture: ComponentFixture<ChineseChess>;
   let host: HTMLElement;
@@ -33,6 +49,8 @@ describe('ChineseChess', () => {
   let loadPuzzles: () => Promise<readonly EndgamePuzzle[]>;
   /** 少子殺局用自訂題目，不跟著 eg-mates 的資料檔變動 */
   let basicPuzzles: readonly EndgamePuzzle[];
+  /** 得子用自訂題目（真題由 tac-data 的 spec 驗證） */
+  let tacticPuzzles: readonly EndgamePuzzle[];
   let reloadPage: jest.Mock;
   /** navigator.onLine 的替身：用 providers 提供給元件 */
   let online: boolean;
@@ -89,6 +107,7 @@ describe('ChineseChess', () => {
     Element.prototype.scrollIntoView = jest.fn();
     loadPuzzles = () => Promise.resolve(ENDGAME_PUZZLES);
     basicPuzzles = BASIC;
+    tacticPuzzles = TACTIC;
     reloadPage = jest.fn();
     online = true;
     await TestBed.configureTestingModule({
@@ -97,7 +116,7 @@ describe('ChineseChess', () => {
         provideRouter([]),
         {
           provide: ENDGAME_PUZZLE_LOADER,
-          useValue: () => loadPuzzles().then((kill) => ({ kill, basic: basicPuzzles })),
+          useValue: () => loadPuzzles().then((kill) => ({ kill, basic: basicPuzzles, tactic: tacticPuzzles })),
         },
         { provide: PAGE_RELOAD, useValue: () => reloadPage() },
         { provide: IS_ONLINE, useValue: () => online },
@@ -792,7 +811,7 @@ describe('ChineseChess', () => {
       const kinds = Array.from(host.querySelectorAll('input[name="endgame-kind"]')).map((i) =>
         i.parentElement!.textContent!.replace(/\s+/g, ' ').trim()
       );
-      expect(kinds).toEqual(['殺局 75', '少子殺局 2']);
+      expect(kinds).toEqual(['殺局 75', '少子殺局 2', '得子 2']);
       expect(kindInput('kill').checked).toBe(true);
 
       browseKind('basic');
@@ -984,7 +1003,7 @@ describe('ChineseChess', () => {
       expect(groupItems('一步殺')[0].textContent!.trim()).toBe('1');
       // 目前這題（馬炮）不在車馬裡，沒有框起來的格子
       expect(host.querySelector('.puzzle-item--current')).toBeNull();
-      expect(host.querySelector('.puzzle-total')!.textContent!.trim()).toBe('此主題已過關 0 / 35 題（深色格子）');
+      expect(host.querySelector('.puzzle-total')!.textContent!.trim()).toBe('此篩選已過關 0 / 35 題（深色格子）');
 
       // 點了第一題才生效：選題鈕與訊息列同步為第一題車馬
       groupItems('一步殺')[0].click();
@@ -1097,7 +1116,7 @@ describe('ChineseChess', () => {
         if (reply) played.push(reply);
       }
 
-      expect(message()).toContain('過關！這是最後一題。');
+      expect(message()).toMatch(/過關！(將死。|困斃。)?這是最後一題。/);
       expect(messageButtons()).toEqual(['重來']);
     }));
 
@@ -1113,7 +1132,7 @@ describe('ChineseChess', () => {
       render();
       expect(host.querySelectorAll('.puzzle-item')).toHaveLength(35);
       expect(host.querySelectorAll('.puzzle-item--solved')).toHaveLength(35);
-      expect(host.querySelector('.puzzle-total')!.textContent!.trim()).toBe('此主題已過關 35 / 35 題（深色格子）');
+      expect(host.querySelector('.puzzle-total')!.textContent!.trim()).toBe('此篩選已過關 35 / 35 題（深色格子）');
       expect(host.querySelector('.puzzle-item--current')).toBeNull();
       expect(puzzleCount()).toBe(before);
     }));
@@ -1328,6 +1347,272 @@ describe('ChineseChess', () => {
       }
     }));
   });
+
+  describe('殘局種類：得子', () => {
+    const kindInput = (value: string) => host.querySelector<HTMLInputElement>(`input[name="endgame-kind"][value="${value}"]`)!;
+    const openList = () => {
+      host.querySelector<HTMLButtonElement>('.puzzle-btn')!.click();
+      render();
+    };
+    const browseKind = (value: string) => {
+      const input = kindInput(value);
+      input.checked = true;
+      input.dispatchEvent(new Event('change'));
+      render();
+    };
+    const items = () => Array.from(host.querySelectorAll<HTMLButtonElement>('.puzzle-item'));
+    const saved = () => JSON.parse(localStorage.getItem(PROGRESS_KEY)!);
+    const enterTactic = () => {
+      create();
+      chooseMode('殘局');
+      settle();
+      openList();
+      browseKind('tactic');
+    };
+    const pick = (n: number) => {
+      items()[n].click();
+      render();
+    };
+    const groupTitles = () => Array.from(host.querySelectorAll('.puzzle-group h3')).map((h) => h.textContent!.trim());
+
+    it('種類有三顆：殺局、少子殺局、得子，分組標題寫「一步得子」「兩步得子」', fakeAsync(() => {
+      create();
+      chooseMode('殘局');
+      settle();
+      openList();
+      const labels = Array.from(host.querySelectorAll('.puzzle-kinds .segment')).map((l) => l.textContent!.replace(/\s+/g, ' ').trim());
+      expect(labels).toEqual(['殺局 75', '少子殺局 2', '得子 2']);
+      browseKind('tactic');
+      expect(groupTitles()).toEqual(['一步得子', '兩步得子']);
+      browseKind('basic');
+      expect(groupTitles()).toEqual(['一步殺']);
+    }));
+
+    it('得子的訊息列：種類・主題：先走方，N 步內…；走過之後寫還剩幾步', fakeAsync(() => {
+      enterTactic();
+      pick(1);
+      expect(message()).toContain('得子：紅先，2 步內贏得子力');
+      expect(message()).not.toContain('車炮');
+      play('a0a4');
+      tick(REPLY_DELAY);
+      render();
+      expect(message()).toContain('走對了，還剩 1 步。');
+    }));
+
+    it('走完解法最後一步（對方沒有應著）就過關，訊息寫出得到什麼，並記進過關紀錄', fakeAsync(() => {
+      enterTactic();
+      pick(1);
+      play('a0a4');
+      tick(REPLY_DELAY);
+      render();
+      play('a4i4');
+      expect(message()).toContain('過關！得卒');
+      expect(saved().solved).toEqual(['t-2']);
+      expect(saved().kindCurrent).toEqual({ tactic: 't-2' });
+      // 過關後棋盤停用，不能再走
+      play('i4i3');
+      expect(pieceAt(8, 5)).toContain('車');
+    }));
+
+    it('沒有 gain 欄位的題目過關只寫「過關！」', fakeAsync(() => {
+      enterTactic();
+      pick(0);
+      play('a0a5');
+      expect(message()).toContain('過關！');
+      expect(message()).not.toContain('過關！得');
+      expect(saved().solved).toEqual(['t-1']);
+    }));
+
+    it('途中真的將死對方也算過關（即使不是解法裡的著法）', fakeAsync(() => {
+      enterTactic();
+      pick(0);
+      const original = ChineseChessService.prototype.makeMove;
+      jest.spyOn(ChineseChessService.prototype, 'makeMove').mockImplementation(function (this: ChineseChessService, ...args) {
+        const result = original.apply(this, args);
+        return { ...result, status: { ...result.status, gameOver: true, winner: PlayerColor.RED, winReason: '將死對方' } };
+      });
+      play('a0a1');
+      expect(message()).toContain('過關！將死');
+      expect(saved().solved).toEqual(['t-1']);
+    }));
+
+    it('走錯：先說不在解法裡、再退回，不算過關', fakeAsync(() => {
+      enterTactic();
+      pick(1);
+      play('a0a1');
+      expect(message()).toContain('這步不在解法裡。');
+      tick(REVERT_DELAY);
+      render();
+      expect(message()).toContain('這步不在解法裡，已退回。');
+      expect(pieceAt(0, 9)).toContain('車');
+      expect(saved().solved).toEqual([]);
+    }));
+
+    it('得子的篩選依得到的子：全部／得車／得馬／得炮，題數從 gain 算；篩選後上下題與選題鈕跟著範圍', fakeAsync(() => {
+      tacticPuzzles = [
+        ...TACTIC,
+        { ...TACTIC[0], id: 't-3', gain: '車' },
+        { ...TACTIC[0], id: 't-4', gain: '馬' },
+        { ...TACTIC[0], id: 't-5', gain: '車' },
+      ];
+      enterTactic();
+      const filters = () =>
+        Array.from(host.querySelectorAll<HTMLButtonElement>('.puzzle-filter')).map((b) => b.textContent!.replace(/\s+/g, ' ').trim());
+      expect(filters()).toEqual(['全部5', '得車2', '得馬1', '得炮0']);
+      expect(host.querySelector<HTMLButtonElement>('.puzzle-filter[aria-label^="得炮"]')!.disabled).toBe(true);
+      host.querySelector<HTMLButtonElement>('.puzzle-filter[aria-label^="得車"]')!.click();
+      render();
+      expect(items().map((i) => i.textContent!.trim())).toEqual(['1', '2']);
+      pick(0);
+      expect(host.querySelector('.puzzle-btn')!.getAttribute('aria-label')).toBe('選題，得子，得車，第 1 題，共 2 題');
+      expect(host.querySelector('.puzzle-btn .btn-count')!.textContent!.trim()).toBe('1/2');
+      host.querySelector<HTMLButtonElement>('button[aria-label="下一題"]')!.click();
+      render();
+      expect(host.querySelector('.puzzle-btn .btn-count')!.textContent!.trim()).toBe('2/2');
+    }));
+
+    it('換種類時篩選回到「全部」；只瀏覽不選題就關掉，生效的篩選不變', fakeAsync(() => {
+      tacticPuzzles = [TACTIC[0], { ...TACTIC[0], id: 't-3', gain: '車' }, { ...TACTIC[0], id: 't-4', gain: '馬' }];
+      enterTactic();
+      host.querySelector<HTMLButtonElement>('.puzzle-filter[aria-label^="得車"]')!.click();
+      render();
+      pick(0);
+      openList();
+      browseKind('kill');
+      const pressed = () => host.querySelector('.puzzle-filter[aria-pressed="true"]')!.textContent!.replace(/\s+/g, ' ').trim();
+      expect(pressed()).toBe('全部75');
+      browseKind('tactic');
+      expect(pressed()).toBe('得車1');
+      host.querySelector<HTMLButtonElement>('.puzzle-filter[aria-label^="得馬"]')!.click();
+      render();
+      host.querySelector<HTMLButtonElement>('dialog[open] .modal-close')!.click();
+      render();
+      expect(host.querySelector('.puzzle-btn')!.getAttribute('aria-label')).toContain('得車');
+      expect(saved().kind).toBe('tactic');
+    }));
+
+    it('規則說明的得子一條：吃回來的要扣掉、扣完仍要多賺約一匹馬、走完最後一步就過關、只算吃子', () => {
+      create();
+      byLabel('遊戲規則').click();
+      render();
+      const rule = Array.from(host.querySelectorAll('.rules li'))
+        .map((li) => li.textContent!.replace(/\s+/g, ''))
+        .find((text) => text.includes('得子：'))!;
+      expect(rule).toContain('1到2步內，不論對方怎麼應');
+      expect(rule).toContain('吃子之後對方吃回來的要扣掉，扣完仍能多賺至少約一匹馬的子力');
+      expect(rule).toContain('走完解法的最後一步就過關，不必將死');
+      expect(rule).toContain('計算只看吃子，看不到更遠的反擊');
+      expect(rule).not.toContain('吃回來的不算');
+    });
+
+    it('殺局的過關訊息分將死與困斃', fakeAsync(() => {
+      startAt(ONE_MOVE_PUZZLE);
+      create();
+      chooseMode('殘局');
+      settle();
+      const original = ChineseChessService.prototype.makeMove;
+      const spy = jest.spyOn(ChineseChessService.prototype, 'makeMove');
+      const endWith = (winReason: string) =>
+        spy.mockImplementation(function (this: ChineseChessService, ...args) {
+          const result = original.apply(this, args);
+          return { ...result, status: { ...result.status, gameOver: true, winner: PlayerColor.BLACK, winReason } };
+        });
+      endWith('對方無棋可走');
+      play('f0g2');
+      expect(message()).toContain('過關！困斃');
+      expect(message()).not.toContain('過關！將死');
+      button('重來').click();
+      render();
+      endWith('將死對方');
+      play('f0g2');
+      expect(message()).toContain('過關！將死');
+    }));
+
+    it('少子殺局的過關訊息帶殺法名稱：優先用 pattern 欄位，沒有就取 source 裡「本站自編・」後面的字', fakeAsync(() => {
+      basicPuzzles = [
+        { ...BASIC[0], pattern: '馬後炮' },
+        { ...BASIC[1], source: '本站自編・重炮' },
+      ];
+      create();
+      chooseMode('殘局');
+      settle();
+      openList();
+      browseKind('basic');
+      pick(0);
+      play('a6e6');
+      expect(message()).toContain('過關！馬後炮');
+      openList();
+      pick(1);
+      play('a5d5');
+      expect(message()).toContain('過關！重炮');
+    }));
+
+    it('殺局不受影響：殺局的過關還是要分出勝負', fakeAsync(() => {
+      startAt(ONE_MOVE_PUZZLE);
+      create();
+      chooseMode('殘局');
+      settle();
+      expect(message()).toContain('殺局・');
+      expect(message()).toContain('1 步內取勝');
+      expect(message()).not.toContain('贏得子力');
+    }));
+
+    it('三種種類切換：每種各記目前題，重新開頁回到得子', fakeAsync(() => {
+      enterTactic();
+      pick(1);
+      expect(saved().kind).toBe('tactic');
+      expect(saved().kindCurrent).toEqual({ tactic: 't-2' });
+      openList();
+      browseKind('basic');
+      pick(0);
+      expect(saved().kind).toBe('basic');
+      expect(saved().kindCurrent).toEqual({ tactic: 't-2', basic: 'basic-1' });
+      fixture.destroy();
+      create();
+      chooseMode('殘局');
+      settle();
+      expect(message()).toContain('少子殺局・');
+      openList();
+      browseKind('tactic');
+      expect(items()[1].classList.contains('puzzle-item--current')).toBe(true);
+    }));
+
+    it('舊進度（沒有 tactic）相容：得子從第一題開始，殺局原題不動', fakeAsync(() => {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify({ solved: [ONE_MOVE_PUZZLE], current: ROOKS_PUZZLE, kind: 'basic', kindCurrent: { basic: 'basic-2' } }));
+      create();
+      chooseMode('殘局');
+      settle();
+      expect(message()).toContain('少子殺局・');
+      openList();
+      browseKind('tactic');
+      expect(items()[0].classList.contains('puzzle-item--current')).toBe(false);
+      pick(0);
+      expect(message()).toContain('得子：紅先');
+      expect(saved().solved).toEqual([ONE_MOVE_PUZZLE]);
+      expect(saved().current).toBe(ROOKS_PUZZLE);
+    }));
+
+    it('得子暫時沒有題目：該種類停用，上次停在得子也回到殺局', fakeAsync(() => {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify({ solved: [], current: null, kind: 'tactic', kindCurrent: { tactic: 't-1' } }));
+      tacticPuzzles = [];
+      create();
+      chooseMode('殘局');
+      settle();
+      expect(message()).toContain('殺局・');
+      openList();
+      expect(kindInput('tactic').disabled).toBe(true);
+      expect(saved().kindCurrent).toEqual({ tactic: 't-1' });
+    }));
+
+    it('頁尾出處：得子寫 CCPD 截取局面、答案由本站計算，連到授權檔，不掛 xiangqi-coach', fakeAsync(() => {
+      enterTactic();
+      const credit = host.querySelector('.puzzle-credit')!;
+      expect(credit.textContent!.replace(/\s+/g, '')).toContain('局面取自CCPD（Yu-HanTseng、Bo-NianChen，2026，CCBY4.0，經截取局面），答案由本站計算');
+      expect(credit.querySelector('a[href="licenses/endgame-puzzles.txt"]')).toBeTruthy();
+      expect(credit.textContent).not.toContain('xiangqi-coach');
+    }));
+  });
+
 });
 
 describe('殘局用的注入 token：預設值（T4）', () => {

@@ -36,6 +36,10 @@ const BE = [[2, 0], [6, 0], [0, 2], [4, 2], [8, 2], [2, 4], [6, 4]];
 const ANY = area(0, 8, 0, 9);
 const ATT = area(0, 8, 0, 6);
 const BP = area(0, 8, 5, 8);
+/** 加權：目標格重複 n 次再接上其他格，讓隨機擺子偏向目標附近 */
+const prefer = (target, rest, n = 4) => [...Array(n).fill(target).flat(), ...rest];
+const EFILE = area(4, 4, 2, 9);
+const BOTTOM = area(0, 8, 0, 0);
 
 // 終局判斷：board 是將死（或困斃）後的盤面，last 是最後一步
 const at = (b, x, y) => b[y]?.[x] ?? null;
@@ -177,25 +181,71 @@ const MOTIFS = {
     },
     test: (b) => !!only(b, 'rook'),
   },
-  海底撈月: {
-    red: [['R', ANY], ['C', ANY]], black: [['r', ANY], ['a', BA]],
+  車沉底: {
+    // 黑將已離開底線，車沉到黑方底線、在將的正下方沿直線往上將軍；帥或其他子封住左右。
+    // 原本想做「海底撈月」，但查到的定義是車炮配合、趕走守肋的車再成對面笑，對不上；用這個條件找到的 basic-14 名稱用「車兵殺」
+    red: [['R', ANY]], extraRed: [['C', ANY], ['P', area(0, 8, 0, 4)], ['N', ATT]],
+    black: [['a', BA], ['a', BA], ['b', BE], ['b', BE]],
+    final: {
+      red: [['R', BOTTOM]], extraRed: [['C', ANY], ['P', area(0, 8, 0, 4)], ['N', ATT]],
+      bk: area(3, 5, 1, 2), black: [['a', BA], ['a', BA], ['b', BE], ['b', BE], ['p', BP]],
+    },
     test: (b) => {
-      const c = find(b, 'red', 'cannon')[0];
-      return !!c && c.position.y === 0 && checkers(b).length >= 1;
+      const r = only(b, 'rook');
+      const k = king(b);
+      return !!r && k.y >= 1 && r.position.y === 0 && r.position.x === k.x;
     },
   },
   天地炮: {
-    red: [['C', ANY], ['C', ANY], ['R', ANY]], black: [['a', BA], ['a', BA]],
+    // 天炮在中路（e 路）、地炮沉底（黑方底線），兩炮都參與成殺（將軍或封住去路）；可另帶一顆車、馬或兵
+    red: [['C', prefer(EFILE, ANY)], ['C', prefer(BOTTOM, ANY)]],
+    extraRed: [['P', area(0, 8, 0, 4)], ['N', ATT], ['R', ANY]],
+    bk: prefer([[4, 0], [3, 0], [5, 0]], BK), black: [['a', BA], ['a', BA], ['b', BE], ['p', BP]],
+    final: {
+      red: [['C', area(4, 4, 1, 9)], ['C', [...area(0, 3, 0, 0), ...area(5, 8, 0, 0)]]],
+      extraRed: [['P', area(0, 8, 0, 4)], ['N', ATT], ['R', ANY]],
+      bk: BK, black: [['a', BA], ['a', BA], ['b', BE], ['b', BE], ['p', BP]],
+    },
     test: (b) => {
       const cs = find(b, 'red', 'cannon');
-      return !!only(b, 'rook') && cs.some((c) => c.position.x === 4 && needed(b, c)) && cs.some((c) => c.position.y === 0 && needed(b, c));
+      const c = checkers(b);
+      if (cs.length !== 2 || !c.length) return false;
+      const [p, q] = cs;
+      const shape = (sky, earth) => sky.position.x === 4 && earth.position.y === 0 && earth.position.x !== 4;
+      if (!shape(p, q) && !shape(q, p)) return false;
+      // 將軍的炮不能是隔著紅馬將軍（那是馬後炮）
+      const horseScreen = c.some((x) => x.type === 'cannon' && between(b, x.position, king(b)).some((p) => p.color === 'red' && p.type === 'horse'));
+      return !horseScreen && c.some((x) => x.type === 'cannon') && cs.every((x) => c.includes(x) || needed(b, x));
     },
   },
   二鬼拍門: {
-    red: [['P', area(2, 6, 0, 2)], ['P', area(2, 6, 0, 2)]], black: [['a', BA], ['a', BA], ['b', BE]],
+    // 經典形：兩兵貼住九宮，分別在將門兩側 d8、f8，封住 d9、e8、f9；黑將在 e9，由第三顆子將死。
+    // 終局的黑卒有一顆放在 e 路還沒過河的位置（e6、e5）：它只能直走、離不開 e 路，可以當炮架（basic-10 這樣找到）
+    red: [['P', prefer([[3, 1], [5, 1], [2, 1], [6, 1], [3, 2], [5, 2]], area(1, 7, 0, 3))], ['P', prefer([[3, 1], [5, 1], [2, 1], [6, 1], [3, 2], [5, 2]], area(1, 7, 0, 3))]],
+    extraRed: [['N', ATT], ['R', ANY], ['C', ANY]], extraRedAlways: true,
+    bk: prefer([[4, 0]], BK), black: [['p', BP], ['p', BP], ['b', BE]],
+    final: {
+      red: [['P', [[3, 1]]], ['P', [[5, 1]]]], extraRed: [['N', ATT], ['R', ANY], ['C', ANY]], extraRedAlways: true,
+      bk: [[4, 0]], black: [['p', area(4, 4, 3, 4)], ['p', BP], ['b', BE], ['a', BA]],
+    },
     test: (b) => {
       const ps = find(b, 'red', 'soldier');
-      return ps.length === 2 && ps.every((p) => p.position.x >= 3 && p.position.x <= 5 && p.position.y <= 2) && !!only(b, 'soldier');
+      const k = king(b);
+      return ps.length === 2 && k.x === 4 && k.y === 0 && inCheck(b) && ps.every((p) => needed(b, p) || checkers(b).includes(p)) &&
+        ps.some((p) => p.position.x === 3 && p.position.y === 1) && ps.some((p) => p.position.x === 5 && p.position.y === 1);
+    },
+  },
+  八角馬: {
+    // 馬與黑將分在九宮對角（例如將 d9、馬 f7），馬不將軍、封住將的兩條去路，車將死
+    red: [['N', prefer(area(2, 6, 0, 4), ATT)], ['R', ANY]], bk: prefer([[3, 0], [5, 0]], BK),
+    black: [['a', BA], ['b', BE], ['b', BE]],
+    test: (b) => {
+      const r = only(b, 'rook');
+      const n = find(b, 'red', 'horse')[0];
+      const k = king(b);
+      const corners = [[3, 0], [5, 0], [3, 2], [5, 2]];
+      const corner = (p) => corners.some(([x, y]) => p.x === x && p.y === y);
+      return !!r && !!n && corner(k) && corner(n.position) && n.position.x !== k.x && n.position.y !== k.y && needed(b, n);
     },
   },
   馬兵: {
@@ -208,9 +258,12 @@ const MOTIFS = {
   },
 };
 
-const [name, wanted = '3', seed = '1', movesArg = '1'] = process.argv.slice(2);
-if (!Object.hasOwn(MOTIFS, name ?? '')) {
-  console.error(`用法：node scripts/endgame/find-basic-mates.mjs <殺法> [要幾個] [種子] [步數]\n殺法：${Object.keys(MOTIFS).join('、')}`);
+const argv = process.argv.slice(2);
+// --retro：先擺出符合殺法的將死終局，再往回退 2N-1 手得到開局（終局條件嚴格、正向隨機擺子找不到時用）
+const retro = argv.includes('--retro');
+const [name, wanted = '3', seed = '1', movesArg = '1'] = argv.filter((a) => a !== '--retro');
+if (!Object.hasOwn(MOTIFS, name ?? '') || (retro && !MOTIFS[name].final)) {
+  console.error(`用法：node scripts/endgame/find-basic-mates.mjs <殺法> [要幾個] [種子] [步數] [--retro]\n殺法：${Object.keys(MOTIFS).join('、')}\n可用 --retro：${Object.keys(MOTIFS).filter((k) => MOTIFS[k].final).join('、')}`);
   process.exit(1);
 }
 const motif = MOTIFS[name];
@@ -236,7 +289,7 @@ const toFen = (pieces) => {
   }).join('/');
 };
 
-function randomPosition() {
+function randomPosition(spec = motif) {
   const used = new Set();
   const pieces = [];
   const put = (ch, squares) => {
@@ -247,13 +300,62 @@ function randomPosition() {
     pieces.push([ch, x, y]);
   };
   put('K', RK);
-  put('k', BK);
-  for (const [ch, sq] of motif.red) put(ch, sq);
+  put('k', spec.bk ?? BK);
+  for (const [ch, sq] of spec.red) put(ch, sq);
+  if (spec.extraRed && (spec.extraRedAlways || random() < 0.5)) {
+    const [ch, sq] = spec.extraRed[Math.floor(random() * spec.extraRed.length)];
+    put(ch, sq);
+  }
   // 黑方子力隨機取一部分，總數最多 7
   const room = 7 - pieces.length;
-  const extra = motif.black.filter(() => random() < 0.65).slice(0, room);
+  const extra = spec.black.filter(() => random() < 0.65).slice(0, room);
   for (const [ch, sq] of extra) put(ch, sq);
   return pieces;
+}
+
+const CHAR = { king: 'k', advisor: 'a', elephant: 'b', horse: 'n', rook: 'r', cannon: 'c', soldier: 'p' };
+const piecesOf = (b) => b.flat().filter(Boolean)
+  .map((p) => [p.color === 'red' ? CHAR[p.type].toUpperCase() : CHAR[p.type], p.position.x, p.position.y]);
+const facing = (b) => {
+  const r = find(b, 'red', 'king')[0].position;
+  const k = king(b);
+  return r.x === k.x && between(b, r, k).length === 0;
+};
+const place = (b, p, to) => {
+  b[p.position.y][p.position.x] = null;
+  b[to.y][to.x] = p;
+  p.position = to;
+};
+
+/** 退一手（不還原吃子）：隨機挑一顆 color 的子，放回一個走得到它現在位置的空格；退完的局面要合法 */
+function unmove(b, color) {
+  const options = [];
+  for (const p of b.flat().filter((q) => q?.color === color)) {
+    const t = p.position;
+    for (const [x, y] of ANY) {
+      if (at(b, x, y)) continue;
+      place(b, p, { x, y });
+      if (PieceMovesManager.getPieceMoves(p, b).some((m) => m.x === t.x && m.y === t.y)) options.push([p, { x, y }]);
+      place(b, p, t);
+    }
+  }
+  while (options.length) {
+    const [p, from] = options.splice(Math.floor(random() * options.length), 1)[0];
+    const t = p.position;
+    place(b, p, from);
+    // 退完輪到 color 走：對方不能正被將軍，將帥不能照面
+    const other = color === 'red' ? 'black' : 'red';
+    if (!ChessValidation.isInCheck(b, other) && !facing(b)) return true;
+    place(b, p, t);
+  }
+  return false;
+}
+
+function retroPosition() {
+  const b = boardFromFen(toFen(randomPosition(motif.final)), 'r');
+  if (facing(b) || !inCheck(b) || ChessValidation.isInCheck(b, 'red') || ChessValidation.hasLegalMove(b, 'black') || !motif.test(b)) return null;
+  for (let i = 0; i < 2 * moves - 1; i++) if (!unmove(b, i % 2 ? 'black' : 'red')) return null;
+  return piecesOf(b);
 }
 
 function finals(fen, lines) {
@@ -277,7 +379,8 @@ const deadline = Date.now() + 100_000;
 let tried = 0;
 while (results.length < Number(wanted) * 4 && Date.now() < deadline) {
   tried++;
-  const pieces = randomPosition();
+  const pieces = retro ? retroPosition() : randomPosition();
+  if (!pieces) continue;
   const fen = toFen(pieces);
   if (seen.has(fen) || setupProblems(fen, 'red').length) continue;
   seen.add(fen);
@@ -300,5 +403,5 @@ while (results.length < Number(wanted) * 4 && Date.now() < deadline) {
   results.push({ fen, first: s.firstMoves[0], lines: s.lines.length, replies, count: pieces.length, sample: s.lines[s.lines.length - 1] });
 }
 results.sort((a, b) => b.replies - a.replies || b.count - a.count);
-console.log(`${name} N=${moves} tried=${tried} found=${results.length}`);
+console.log(`${name} N=${moves}${retro ? ' retro' : ''} tried=${tried} found=${results.length}`);
 for (const r of results.slice(0, Number(wanted))) console.log(`  ${r.fen} ${r.first} 子=${r.count} 應著=${r.replies} 解=${r.lines} 例=${r.sample}`);

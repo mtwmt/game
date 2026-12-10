@@ -20,6 +20,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
   "lines": [
    "a6e6"
   ],
+  "pattern": "馬後炮",
   "source": "本站自編・馬後炮"
  },
  {
@@ -32,6 +33,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
   "lines": [
    "a5d5"
   ],
+  "pattern": "重炮",
   "source": "本站自編・重炮"
  },
  {
@@ -44,6 +46,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
   "lines": [
    "f1d1"
   ],
+  "pattern": "白臉將",
   "source": "本站自編・白臉將"
  },
  {
@@ -56,6 +59,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
   "lines": [
    "a5a9"
   ],
+  "pattern": "悶宮",
   "source": "本站自編・悶宮"
  },
  {
@@ -68,6 +72,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
   "lines": [
    "h6g8"
   ],
+  "pattern": "臥槽馬",
   "source": "本站自編・臥槽馬"
  },
  {
@@ -80,6 +85,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
   "lines": [
    "h8f7"
   ],
+  "pattern": "掛角馬",
   "source": "本站自編・掛角馬"
  },
  {
@@ -93,6 +99,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
    "a4a8 e8e7 g2g7",
    "a4a8 e8e9 g2g9"
   ],
+  "pattern": "雙車錯",
   "source": "本站自編・雙車錯"
  },
  {
@@ -107,34 +114,35 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
    "a6c7 e8e9 i4i9",
    "a6c7 e8f8 i4f4"
   ],
+  "pattern": "釣魚馬",
   "source": "本站自編・釣魚馬"
  },
  {
   "id": "basic-9",
-  "theme": "雙炮",
+  "theme": "馬炮",
   "level": "基礎",
-  "fen": "3k5/9/8b/9/7C1/9/9/9/5C3/4K4",
+  "fen": "4ka3/9/6N1C/9/9/9/8C/9/3K3p1/9",
   "first": "red",
   "moves": 2,
   "lines": [
-   "h5d5 d9d8 f1d1",
-   "h5d5 i7g5 f1d1",
-   "h5d5 i7g9 f1d1"
+   "i3e3 h1g1 i7i9",
+   "i3e3 h1h0 i7i9",
+   "i3e3 h1i1 i7i9"
   ],
-  "source": "本站自編・重炮"
+  "pattern": "天地炮",
+  "source": "本站自編・天地炮"
  },
  {
   "id": "basic-10",
-  "theme": "雙兵",
+  "theme": "炮兵",
   "level": "基礎",
-  "fen": "3ak4/5P3/b2P5/9/9/9/9/9/9/3K5",
+  "fen": "4k4/5P3/3P5/4p4/9/9/9/9/C8/4K4",
   "first": "red",
   "moves": 2,
   "lines": [
-   "d7d8 a7c5 d8d9",
-   "d7d8 a7c9 d8d9",
-   "d7d8 d9e8 d8e8"
+   "d7d8 e6e5 a1e1"
   ],
+  "pattern": "二鬼拍門",
   "source": "本站自編・二鬼拍門"
  },
  {
@@ -148,6 +156,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
    "i5g6 g9e7 g6e7",
    "i5g6 g9i7 g6i7"
   ],
+  "pattern": "困斃",
   "source": "本站自編・困斃"
  },
  {
@@ -161,6 +170,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
    "e7e8 e9d9 h5d5",
    "e7e8 f9e8 h5h9"
   ],
+  "pattern": "大膽穿心",
   "source": "本站自編・大膽穿心"
  },
  {
@@ -174,110 +184,38 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
    "e0f0 d9b8 f4f9",
    "e0f0 d9c7 f4f9"
   ],
+  "pattern": "鐵門栓",
   "source": "本站自編・鐵門栓"
  },
  {
   "id": "basic-14",
-  "theme": "單車",
+  "theme": "車兵",
   "level": "進階",
-  "fen": "9/9/b2k5/9/9/9/9/9/5K1R1/9",
+  "fen": "4R4/5k3/3a5/4P4/2p6/9/9/9/9/4K4",
   "first": "red",
   "moves": 3,
   "lines": [
-   "f1e1 a7c5 e1e0 c5a7 h1d1",
-   "f1e1 a7c5 e1e0 c5e7 h1d1",
-   "f1e1 a7c5 e1e0 d7d8 h1d1",
-   "f1e1 a7c5 e1e2 c5a7 h1d1",
-   "f1e1 a7c5 e1e2 c5e7 h1d1",
-   "f1e1 a7c5 e1e2 d7d8 h1d1",
-   "f1e1 a7c5 h1h0 c5a7 h0d0",
-   "f1e1 a7c5 h1h0 c5e7 h0d0",
-   "f1e1 a7c5 h1h0 d7d8 h0d0",
-   "f1e1 a7c5 h1h2 c5a7 h2d2",
-   "f1e1 a7c5 h1h2 c5e7 h2d2",
-   "f1e1 a7c5 h1h2 d7d8 h2d2",
-   "f1e1 a7c5 h1h3 c5a7 h3d3",
-   "f1e1 a7c5 h1h3 c5e7 h3d3",
-   "f1e1 a7c5 h1h3 d7d8 h3d3",
-   "f1e1 a7c5 h1h4 c5a7 h4d4",
-   "f1e1 a7c5 h1h4 c5e7 h4d4",
-   "f1e1 a7c5 h1h4 d7d8 h4d4",
-   "f1e1 a7c5 h1h5 c5a7 h5d5",
-   "f1e1 a7c5 h1h5 c5e7 h5d5",
-   "f1e1 a7c5 h1h5 d7d8 h5d5",
-   "f1e1 a7c5 h1h6 c5a7 h6d6",
-   "f1e1 a7c5 h1h6 c5e7 h6d6",
-   "f1e1 a7c5 h1h6 d7d8 h6d6",
-   "f1e1 a7c9 e1e0 c9a7 h1d1",
-   "f1e1 a7c9 e1e0 c9e7 h1d1",
-   "f1e1 a7c9 e1e0 d7d8 h1d1",
-   "f1e1 a7c9 e1e2 c9a7 h1d1",
-   "f1e1 a7c9 e1e2 c9e7 h1d1",
-   "f1e1 a7c9 e1e2 d7d8 h1d1",
-   "f1e1 a7c9 h1h0 c9a7 h0d0",
-   "f1e1 a7c9 h1h0 c9e7 h0d0",
-   "f1e1 a7c9 h1h0 d7d8 h0d0",
-   "f1e1 a7c9 h1h2 c9a7 h2d2",
-   "f1e1 a7c9 h1h2 c9e7 h2d2",
-   "f1e1 a7c9 h1h2 d7d8 h2d2",
-   "f1e1 a7c9 h1h3 c9a7 h3d3",
-   "f1e1 a7c9 h1h3 c9e7 h3d3",
-   "f1e1 a7c9 h1h3 d7d8 h3d3",
-   "f1e1 a7c9 h1h4 c9a7 h4d4",
-   "f1e1 a7c9 h1h4 c9e7 h4d4",
-   "f1e1 a7c9 h1h4 d7d8 h4d4",
-   "f1e1 a7c9 h1h5 c9a7 h5d5",
-   "f1e1 a7c9 h1h5 c9e7 h5d5",
-   "f1e1 a7c9 h1h5 d7d8 h5d5",
-   "f1e1 a7c9 h1h6 c9a7 h6d6",
-   "f1e1 a7c9 h1h6 c9e7 h6d6",
-   "f1e1 a7c9 h1h6 d7d8 h6d6",
-   "f1e1 d7d8 e1e0 a7c5 h1d1",
-   "f1e1 d7d8 e1e0 a7c9 h1d1",
-   "f1e1 d7d8 e1e0 d8d7 h1d1",
-   "f1e1 d7d8 e1e0 d8d9 h1d1",
-   "f1e1 d7d8 e1e2 a7c5 h1d1",
-   "f1e1 d7d8 e1e2 a7c9 h1d1",
-   "f1e1 d7d8 e1e2 d8d7 h1d1",
-   "f1e1 d7d8 e1e2 d8d9 h1d1",
-   "f1e1 d7d8 h1h0 a7c5 h0d0",
-   "f1e1 d7d8 h1h0 a7c9 h0d0",
-   "f1e1 d7d8 h1h0 d8d7 h0d0",
-   "f1e1 d7d8 h1h0 d8d9 h0d0",
-   "f1e1 d7d8 h1h2 a7c5 h2d2",
-   "f1e1 d7d8 h1h2 a7c9 h2d2",
-   "f1e1 d7d8 h1h2 d8d7 h2d2",
-   "f1e1 d7d8 h1h2 d8d9 h2d2",
-   "f1e1 d7d8 h1h3 a7c5 h3d3",
-   "f1e1 d7d8 h1h3 a7c9 h3d3",
-   "f1e1 d7d8 h1h3 d8d7 h3d3",
-   "f1e1 d7d8 h1h3 d8d9 h3d3",
-   "f1e1 d7d8 h1h4 a7c5 h4d4",
-   "f1e1 d7d8 h1h4 a7c9 h4d4",
-   "f1e1 d7d8 h1h4 d8d7 h4d4",
-   "f1e1 d7d8 h1h4 d8d9 h4d4",
-   "f1e1 d7d8 h1h5 a7c5 h5d5",
-   "f1e1 d7d8 h1h5 a7c9 h5d5",
-   "f1e1 d7d8 h1h5 d8d7 h5d5",
-   "f1e1 d7d8 h1h5 d8d9 h5d5",
-   "f1e1 d7d8 h1h6 a7c5 h6d6",
-   "f1e1 d7d8 h1h6 a7c9 h6d6",
-   "f1e1 d7d8 h1h6 d8d7 h6d6",
-   "f1e1 d7d8 h1h6 d8d9 h6d6"
+   "e6e7 c5c4 e7f7 f8f7 e9f9",
+   "e6e7 d7e8 e7e8 f8f7 e9f9"
   ],
-  "source": "本站自編・單車殺"
+  "pattern": "車兵殺",
+  "source": "本站自編・車兵殺"
  },
  {
   "id": "basic-15",
   "theme": "車馬",
   "level": "進階",
-  "fen": "5a3/4k4/6R2/9/9/4N4/9/9/5K3/9",
+  "fen": "2bk1a3/3N5/b8/9/9/9/9/4R4/9/5K3",
   "first": "red",
   "moves": 3,
   "lines": [
-   "g7d7 e8e9 e4f6 f9e8 f6g8"
+   "d8f7 a7c5 e2d2",
+   "d8f7 a7c5 e2e9",
+   "d8f7 c9e7 e2d2",
+   "d8f7 f9e8 e2d2 e8d7 d2d7"
   ],
-  "source": "本站自編・臥槽馬"
+  "pattern": "八角馬",
+  "source": "本站自編・八角馬"
  },
  {
   "id": "basic-16",
@@ -289,6 +227,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
   "lines": [
    "b5d4 e8d7 d4e6 d8e8 d2e2"
   ],
+  "pattern": "馬後炮",
   "source": "本站自編・馬後炮"
  },
  {
@@ -303,6 +242,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
    "c7d7 f7f8 d7d8 f8f7 a5a7",
    "c7d7 f7f8 d7d8 f8f9 a5a9"
   ],
+  "pattern": "雙車錯",
   "source": "本站自編・雙車錯"
  },
  {
@@ -317,6 +257,7 @@ export const BASIC_MATE_PUZZLES: readonly EndgamePuzzle[] = [
    "e6c7 f7e8 d0e0",
    "e6c7 f9e8 a0a9 e8d9 a9d9"
   ],
+  "pattern": "釣魚馬",
   "source": "本站自編・釣魚馬"
  }
 ];

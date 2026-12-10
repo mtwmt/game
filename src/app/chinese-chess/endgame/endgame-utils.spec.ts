@@ -2,7 +2,11 @@ import { PieceType, PlayerColor, Position } from '../chinese-chess-piece.interfa
 import { ENDGAME_PUZZLES } from './endgame-puzzles';
 import {
   boardFromFen,
+  buildFilterOptions,
   buildThemeFilterOptions,
+  filterGroupLabel,
+  filterLabel,
+  matchesFilter,
   fromIccs,
   loadEndgameProgress,
   matchesThemeFilter,
@@ -254,5 +258,38 @@ describe('殘局主題篩選工具', () => {
     expect(themeFilterLabel('all')).toBe('全部');
     expect(themeFilterLabel('other')).toBe('其他');
     expect(themeFilterLabel('馬炮')).toBe('馬炮');
+  });
+});
+
+describe('依種類的篩選工具（得子依得到的子）', () => {
+  const tactic = [{ theme: '綜合', gain: '車' }, { theme: '馬炮', gain: '車' }, { theme: '綜合', gain: '馬' }, { theme: '雙馬' }];
+
+  it('殺局、少子殺局：照主題（和原本一樣）', () => {
+    expect(buildFilterOptions('kill', ENDGAME_PUZZLES)).toEqual(buildThemeFilterOptions(ENDGAME_PUZZLES));
+    expect(buildFilterOptions('basic', tactic)).toEqual(buildThemeFilterOptions(tactic));
+    expect(matchesFilter('kill', { theme: '車馬' }, '車馬')).toBe(true);
+    expect(matchesFilter('basic', { theme: '雙炮' }, 'other')).toBe(true);
+    expect(filterLabel('kill', '馬炮')).toBe('馬炮');
+    expect(filterGroupLabel('kill')).toBe('主題篩選');
+  });
+
+  it('得子：全部／得車／得馬／得炮，題數從 gain 算（沒有 gain 的只算在全部）', () => {
+    expect(buildFilterOptions('tactic', tactic)).toEqual([
+      { value: 'all', label: '全部', count: 4 },
+      { value: '車', label: '得車', count: 2 },
+      { value: '馬', label: '得馬', count: 1 },
+      { value: '炮', label: '得炮', count: 0 },
+    ]);
+    expect(matchesFilter('tactic', tactic[0], '車')).toBe(true);
+    expect(matchesFilter('tactic', tactic[0], '馬')).toBe(false);
+    expect(matchesFilter('tactic', tactic[3], '車')).toBe(false);
+    expect(matchesFilter('tactic', tactic[3], 'all')).toBe(true);
+    expect(filterLabel('tactic', 'all')).toBe('全部');
+    expect(filterLabel('tactic', '炮')).toBe('得炮');
+    expect(filterGroupLabel('tactic')).toBe('得到的子');
+  });
+
+  it('得子的篩選不看主題：主題剛好是「車馬」也不會算進得車', () => {
+    expect(matchesFilter('tactic', { theme: '車馬', gain: '炮' }, '車')).toBe(false);
   });
 });

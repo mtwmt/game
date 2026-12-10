@@ -8,6 +8,8 @@
 原作者與 xiangqi-coach 的作者並未為本站或這份改編背書。
 以下標示只針對題庫資料，本站其他程式不在此範圍。
 
+另外，「得子」的題目只取用 CCPD 的局面，答案由本站自己計算，與 xiangqi-coach 無關，見最後的第三節。
+
 ============================================================
 一、題目：Chinese Chess Practical Dataset (CCPD)
 ============================================================
@@ -60,3 +62,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+============================================================
+三、「得子」題：局面取自 CCPD，答案由本站計算
+============================================================
+
+「得子」題的局面取自 CCPD（CC BY 4.0，同上方第一節的署名、版權行、版本與授權連結）：
+把 CCPD 內的實戰棋譜走到 source 欄寫的那一手（「檔案路徑#走了幾手」），截取當時的局面。
+
+本站對題目做的修改：
+
+1. 只保留局面（FEN 的棋子擺法）與先走的一方，並記下出處（檔案路徑與手數）。
+2. 「得子」的條件、題目的主題與難度、得到的子（gain）都是本站自己標示的，不是 CCPD 的內容。
+3. 答案（每一題的全部達標變化）由本站以自己的規則程式窮舉計算，沒有使用 xiangqi-coach 或任何外部引擎、外部答案。
+
+原作者並未為本站或這份改編背書。
