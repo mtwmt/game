@@ -1,47 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
-        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
-
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <!-- 首頁 -->
   <url>
     <loc>https://mtwmt.com/game/</loc>
-    <lastmod>2025-01-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-10</lastmod>
   </url>
-
-  <!-- 貪食蛇遊戲 -->
+  <!-- 貪食蛇 -->
   <url>
-    <loc>https://mtwmt.com/game/snake</loc>
-    <lastmod>2025-01-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://mtwmt.com/game/snake/</loc>
+    <lastmod>2026-12-10</lastmod>
   </url>
-
   <!-- 寵物連連看 -->
   <url>
-    <loc>https://mtwmt.com/game/pet-match</loc>
-    <lastmod>2025-01-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://mtwmt.com/game/pet-match/</loc>
+    <lastmod>2026-12-10</lastmod>
   </url>
-
   <!-- 中國象棋 -->
   <url>
-    <loc>https://mtwmt.com/game/chinese-chess</loc>
-    <lastmod>2025-01-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://mtwmt.com/game/chinese-chess/</loc>
+    <lastmod>2026-12-10</lastmod>
   </url>
-
   <!-- 踩地雷 -->
   <url>
-    <loc>https://mtwmt.com/game/minesweeper</loc>
-    <lastmod>2025-01-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://mtwmt.com/game/minesweeper/</loc>
+    <lastmod>2026-12-10</lastmod>
   </url>
-
 </urlset>
