@@ -1,3 +1,9 @@
+## [1.18.3](https://github.com/mtwmt/game/compare/v1.18.2...v1.18.3) (2026-12-10)
+
+### Bug Fixes
+
+* **home:** sponsor card hidden by ad blockers; duplicated home page title ([3e4d053](https://github.com/mtwmt/game/commit/3e4d053bb071d5e41932fbce9786c3ba0f065fe6))
+
 ## [1.18.2](https://github.com/mtwmt/game/compare/v1.18.1...v1.18.2) (2026-12-10)
 
 ### Bug Fixes
