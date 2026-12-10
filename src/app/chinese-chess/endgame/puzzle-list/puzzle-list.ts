@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Modal } from '../../../shared/components/modal/modal.component';
-import { EndgameThemeFilter, EndgameThemeOption } from '../endgame-utils';
+import { EndgameFilter, EndgameFilterOption } from '../endgame-utils';
 import { EndgameKind } from '../endgame.interface';
 
 export interface PuzzleKindOption {
@@ -47,15 +47,17 @@ export class EndgamePuzzleList {
   readonly isOpen = input.required<boolean>();
   readonly kinds = input.required<readonly PuzzleKindOption[]>();
   readonly activeKind = input.required<EndgameKind>();
-  readonly filters = input.required<readonly EndgameThemeOption[]>();
-  readonly activeFilter = input.required<EndgameThemeFilter>();
+  readonly filters = input.required<readonly EndgameFilterOption[]>();
+  /** 篩選按鈕群組的名稱（主題篩選、得到的子） */
+  readonly filterGroupLabel = input.required<string>();
+  readonly activeFilter = input.required<EndgameFilter>();
   readonly groups = input.required<readonly PuzzleListGroup[]>();
   readonly solvedCount = input.required<number>();
   readonly totalCount = input.required<number>();
   readonly returnFocus = input<HTMLElement | null>(null);
 
   readonly kindChange = output<EndgameKind>();
-  readonly filterChange = output<EndgameThemeFilter>();
+  readonly filterChange = output<EndgameFilter>();
   readonly choose = output<number>();
   readonly close = output<void>();
 

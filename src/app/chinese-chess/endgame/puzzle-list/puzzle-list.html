@@ -29,7 +29,7 @@
       </label>
       }
     </fieldset>
-    <div class="puzzle-themes" role="group" aria-label="主題篩選">
+    <div class="puzzle-themes" role="group" [attr.aria-label]="filterGroupLabel()">
     @for (option of filters(); track option.value) {
     <button
       type="button"
@@ -73,7 +73,7 @@
       @if (activeFilter() === 'all') {
         已過關 {{ solvedCount() }} 題（深色格子）
       } @else {
-        此主題已過關 {{ solvedCount() }} / {{ totalCount() }} 題（深色格子）
+        此篩選已過關 {{ solvedCount() }} / {{ totalCount() }} 題（深色格子）
       }
     </p>
     <!-- 題目與解法分屬兩個來源、兩種授權，細節見 endgame/README.md；
@@ -91,6 +91,13 @@
       </p>
     } @else if (activeKind() === 'basic') {
       <p class="puzzle-credit">少子殺局是本站自編的題目。</p>
+    } @else if (activeKind() === 'tactic') {
+      <p class="puzzle-credit">
+        局面取自
+        <a href="https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset" target="_blank" rel="noopener">CCPD</a
+        >（Yu-Han Tseng、Bo-Nian Chen，2026，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a
+        >，經截取局面），答案由本站計算（<a href="licenses/endgame-puzzles.txt" target="_blank" rel="noopener">授權全文</a>）。
+      </p>
     }
   </div>
 </app-modal>

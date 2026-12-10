@@ -33,16 +33,17 @@ import { CHINESE_NUMERALS, moveNotation, pieceSymbol } from './utils/chinese-che
 import { EndgameKind, EndgameLibrary, EndgamePuzzle } from './endgame/endgame.interface';
 import {
   ENDGAME_KINDS,
-  EndgameThemeFilter,
+  EndgameFilter,
   boardFromFen,
-  buildThemeFilterOptions,
+  buildFilterOptions,
+  filterGroupLabel,
+  filterLabel,
   endgameKindLabel,
   fromIccs,
   loadEndgameProgress,
-  matchesThemeFilter,
+  matchesFilter,
   nextMoves,
   saveEndgameProgress,
-  themeFilterLabel,
   toIccs,
 } from './endgame/endgame-utils';
 import { EndgamePuzzleList, PuzzleListGroup, PuzzleListItem } from './endgame/puzzle-list/puzzle-list';
@@ -70,14 +71,36 @@ const DIFFICULTIES: readonly { value: AIDifficulty; label: string }[] = [
 const ENDGAME_REPLY_DELAY = 450;
 const ENDGAME_REVERT_DELAY = 900;
 
-/** 殘局題目清單的分組標題，依限制手數 */
-const ENDGAME_GROUP_LABELS: Record<number, string> = { 1: '一步殺', 2: '兩步殺', 3: '三步殺' };
+/** 殘局題目清單的分組標題，依限制手數；得子不是將死，不能叫「殺」 */
+const ENDGAME_GROUP_LABELS: Readonly<Record<EndgameKind, Record<number, string>>> = {
+  kill: { 1: '一步殺', 2: '兩步殺', 3: '三步殺' },
+  basic: { 1: '一步殺', 2: '兩步殺', 3: '三步殺' },
+  tactic: { 1: '一步得子', 2: '兩步得子', 3: '三步得子' },
+};
+const ENDGAME_GROUP_UNIT: Readonly<Record<EndgameKind, string>> = { kill: '殺', basic: '殺', tactic: '得子' };
+
+/**
+ * 訊息列的目標：「N 步內…」。種類名稱已經在前面，得子不再重複「得子」
+ * 定義見 docs/ui-review/r-1210/reports/tac-data.md A2：淨賺至少 3 分（約一馬或一炮）
+ */
+const ENDGAME_GOAL: Readonly<Record<EndgameKind, string>> = { kill: '取勝', basic: '取勝', tactic: '贏得子力' };
 
 /** 題庫的 first（'red'／'black'）對應到棋子顏色；不靠兩邊的字串值剛好相同 */
 const PUZZLE_FIRST: Readonly<Record<EndgamePuzzle['first'], PlayerColor>> = {
   red: PlayerColor.RED,
   black: PlayerColor.BLACK,
 };
+
+/** 本站自編題 source 的前綴（後面接殺法名稱） */
+const SELF_MADE_PREFIX = '本站自編・';
+/** 結局原因（makeMove 的 winReason）：將死、困斃 */
+const REASON_STALEMATE = '對方無棋可走';
+
+/** 少子殺局的殺法名稱：pattern 優先，沒有就取 source 前綴之後的字 */
+function mateName(puzzle: EndgamePuzzle): string {
+  if (puzzle.pattern) return puzzle.pattern;
+  return puzzle.source.startsWith(SELF_MADE_PREFIX) ? puzzle.source.slice(SELF_MADE_PREFIX.length) : '';
+}
 
 function puzzleFirst(puzzle: EndgamePuzzle): PlayerColor {
   return PUZZLE_FIRST[puzzle.first];
@@ -93,11 +116,17 @@ const PUZZLES_LOAD_FAILED_AGAIN = '還是載入不了，請重新整理頁面。
 /** 離線時失敗：重新整理只會換成瀏覽器的離線錯誤頁、保存的對局也沒了，所以只給重試 */
 const PUZZLES_LOAD_OFFLINE = '目前離線，連上網路後再按重試。';
 
-/** 題庫：第一次進殘局時才動態載入兩種題，不進主要 bundle；任一種失敗就算載入失敗 */
+/** 題庫：第一次進殘局時才動態載入三種題，不進主要 bundle；任一種失敗就算載入失敗 */
 function importPuzzles(): Promise<EndgameLibrary> {
-  return Promise.all([import('./endgame/endgame-puzzles'), import('./endgame/basic-mate-puzzles')]).then(
-    ([kill, basic]) => ({ kill: kill.ENDGAME_PUZZLES, basic: basic.BASIC_MATE_PUZZLES })
-  );
+  return Promise.all([
+    import('./endgame/endgame-puzzles'),
+    import('./endgame/basic-mate-puzzles'),
+    import('./endgame/tactic-puzzles'),
+  ]).then(([kill, basic, tactic]) => ({
+    kill: kill.ENDGAME_PUZZLES,
+    basic: basic.BASIC_MATE_PUZZLES,
+    tactic: tactic.TACTIC_PUZZLES,
+  }));
 }
 
 /** 殘局題庫的載入方式；預設動態 import，測試用 providers 換成成功、失敗或等待中的版本 */
@@ -208,9 +237,9 @@ function emptyBoard(): Board {
   return Array.from({ length: GAME_CONSTANTS.BOARD_HEIGHT }, () => Array(GAME_CONSTANTS.BOARD_WIDTH).fill(null));
 }
 
-/** 題庫裡符合主題篩選的題目索引（照題庫原順序） */
-function themeIndices(puzzles: readonly EndgamePuzzle[], filter: EndgameThemeFilter): readonly number[] {
-  return puzzles.flatMap((puzzle, index) => (matchesThemeFilter(puzzle.theme, filter) ? [index] : []));
+/** 題庫裡符合篩選（殺局、少子殺局依主題，得子依得到的子）的題目索引（照題庫原順序） */
+function filterIndices(kind: EndgameKind, puzzles: readonly EndgamePuzzle[], filter: EndgameFilter): readonly number[] {
+  return puzzles.flatMap((puzzle, index) => (matchesFilter(kind, puzzle, filter) ? [index] : []));
 }
 
 /** 棋盤上一個交叉點的畫面資料 */
@@ -313,21 +342,22 @@ export class ChineseChess implements OnInit, OnDestroy {
   });
   protected readonly puzzle = computed(() => this.puzzles()?.[this.puzzleIndex()] ?? null);
   /** 目前生效的主題篩選（只存在記憶體，不寫 localStorage） */
-  private readonly themeFilter = signal<EndgameThemeFilter>('all');
+  private readonly themeFilter = signal<EndgameFilter>('all');
   /** 目前篩選範圍內的題目索引（照題庫原順序） */
-  private readonly filteredIndices = computed(() => themeIndices(this.puzzles() ?? [], this.themeFilter()));
+  private readonly filteredIndices = computed(() => filterIndices(this.kind(), this.puzzles() ?? [], this.themeFilter()));
   /** 目前題目在篩選範圍裡的位置（0 起算）；不在範圍內時為 -1 */
   private readonly filteredPosition = computed(() => this.filteredIndices().indexOf(this.puzzleIndex()));
 
   // 題目清單裡正在看的種類與主題：只是瀏覽，選了題才生效
   protected readonly browseKind = signal<EndgameKind>('kill');
-  protected readonly browseFilter = signal<EndgameThemeFilter>('all');
+  protected readonly browseFilter = signal<EndgameFilter>('all');
   private readonly browsePuzzles = computed(() => this.library()?.[this.browseKind()] ?? []);
   protected readonly kindOptions = computed(() =>
     ENDGAME_KINDS.map((option) => ({ ...option, count: this.library()?.[option.value].length ?? 0 }))
   );
-  protected readonly themeFilters = computed(() => buildThemeFilterOptions(this.browsePuzzles()));
-  private readonly browseIndices = computed(() => themeIndices(this.browsePuzzles(), this.browseFilter()));
+  protected readonly themeFilters = computed(() => buildFilterOptions(this.browseKind(), this.browsePuzzles()));
+  protected readonly browseFilterGroupLabel = computed(() => filterGroupLabel(this.browseKind()));
+  private readonly browseIndices = computed(() => filterIndices(this.browseKind(), this.browsePuzzles(), this.browseFilter()));
   protected readonly browseTotalCount = computed(() => this.browseIndices().length);
   protected readonly browseSolvedCount = computed(() => {
     const solved = new Set(this.solvedIds());
@@ -337,6 +367,8 @@ export class ChineseChess implements OnInit, OnDestroy {
   /** 這一題已經走過的著法（ICCS），用來在解法樹裡找下一步 */
   private readonly played = signal<readonly string[]>([]);
   private readonly solvedIds = signal<readonly string[]>([]);
+  /** 得子題走完解法最後一步：沒有分出勝負也算過關，棋盤停用 */
+  private readonly tacticDone = signal(false);
   /** 對方應著中、或走錯等待退回時，暫時不能操作 */
   private readonly endgameBusy = signal(false);
   /** 殘局的提示、對錯回饋；玩家下一個動作就清掉。hint 是提示的落點，跟著訊息一起消失 */
@@ -363,7 +395,7 @@ export class ChineseChess implements OnInit, OnDestroy {
     const pos = this.filteredPosition();
     if (!total || pos < 0) return '選題';
     const filter = this.themeFilter();
-    const theme = filter === 'all' ? '' : `${themeFilterLabel(filter)}，`;
+    const theme = filter === 'all' ? '' : `${filterLabel(this.kind(), filter)}，`;
     return `選題，${endgameKindLabel(this.kind())}，${theme}第 ${pos + 1} 題，共 ${total} 題`;
   });
   protected readonly hasPrevPuzzle = computed(() => this.filteredPosition() > 0);
@@ -380,7 +412,8 @@ export class ChineseChess implements OnInit, OnDestroy {
     const groups: { label: string; items: PuzzleListItem[] }[] = [];
     this.browseIndices().forEach((index, pos) => {
       const puzzle = all[index];
-      const label = ENDGAME_GROUP_LABELS[puzzle.moves] ?? `${puzzle.moves} 步殺`;
+      const kind = this.browseKind();
+      const label = ENDGAME_GROUP_LABELS[kind][puzzle.moves] ?? `${puzzle.moves} 步${ENDGAME_GROUP_UNIT[kind]}`;
       // 同一步數併成一組（少子殺局的題號不一定照步數排）
       let group = groups.find((g) => g.label === label);
       if (!group) groups.push((group = { label, items: [] }));
@@ -412,7 +445,7 @@ export class ChineseChess implements OnInit, OnDestroy {
   protected canInteract = computed(() => {
     if (this.mode() === 'endgame') {
       const puzzle = this.puzzle();
-      return !!puzzle && !this.endgameBusy() && this.currentPlayer() === puzzleFirst(puzzle);
+      return !!puzzle && !this.endgameBusy() && !this.tacticDone() && this.currentPlayer() === puzzleFirst(puzzle);
     }
     return !this.isVsAI() || this.currentPlayer() === this.playerColor();
   }); // 玩家是否可以點擊棋盤 (非 AI 回合、殘局輪到玩家)
@@ -445,7 +478,7 @@ export class ChineseChess implements OnInit, OnDestroy {
 
   /** 回合指示：對電腦時，黑方顯示「電腦走」；殘局題庫還沒載入或載入失敗時沒有誰在走 */
   protected readonly turnText = computed(() => {
-    if (this.gameOver()) return '對局結束';
+    if (this.gameOver() || (this.mode() === 'endgame' && this.tacticDone())) return '對局結束';
     if (this.mode() === 'endgame') {
       if (!this.puzzle()) return '殘局';
       return this.canInteract() ? '輪到你' : '對方走';
@@ -547,8 +580,9 @@ export class ChineseChess implements OnInit, OnDestroy {
       '車走直線，砲隔子吃棋',
       '對電腦時，訊息列的「難度」隨時可以換；開局可以按「改執黑」換邊，執黑時電腦先走',
       '悔棋：雙人退一步；對電腦退回你上一步之前。分出勝負後不能悔棋',
-      '殘局分「殺局」與「少子殺局」兩種，在「選題」清單裡切換：在限定步數內將死對方（讓對方無棋可走也算）；不在解法裡的棋會退回，可以按「提示」看下一步，棋盤上會選好該走的那顆棋、標出落點',
-      '殺局題目取自 CCPD 實戰棋譜（Yu-Han Tseng、Bo-Nian Chen，2026，CC BY 4.0 授權），必勝解法由 xiangqi-coach 整理驗證（MIT 授權）；本站改為繁體並重新排序。少子殺局是本站自編',
+      '殘局分「殺局」「少子殺局」「得子」三種，在「選題」清單裡切換。殺局、少子殺局：在限定步數內將死對方（讓對方無棋可走也算）；不在解法裡的棋會退回，可以按「提示」看下一步，棋盤上會選好該走的那顆棋、標出落點',
+      '得子：在 1 到 2 步內，不論對方怎麼應，吃子之後對方吃回來的要扣掉，扣完仍能多賺至少約一匹馬的子力；走完解法的最後一步就過關，不必將死。計算只看吃子，看不到更遠的反擊',
+      '殺局題目取自 CCPD 實戰棋譜（Yu-Han Tseng、Bo-Nian Chen，2026，CC BY 4.0 授權），必勝解法由 xiangqi-coach 整理驗證（MIT 授權）；本站改為繁體並重新排序。少子殺局是本站自編；得子題的局面取自 CCPD，答案由本站計算',
       '記譜：紅方用中文數字，黑方用阿拉伯數字；同一路有兩顆同樣的棋時用「前」「後」區分（三顆用前、中、後）',
       '鍵盤：方向鍵移動，Enter 選子、落子',
     ],
@@ -562,7 +596,7 @@ export class ChineseChess implements OnInit, OnDestroy {
     // 設定中國象棋 SEO
     this.seoService.updateSeoTags({
       title: '中國象棋',
-      description: '線上中國象棋：雙人對戰、對電腦（XQWLight 引擎，簡單／中等／困難），還有殘局練習題（75 道實戰殺局與少子殺局），在限定步數內將死對方。',
+      description: '線上中國象棋：雙人對戰、對電腦（XQWLight 引擎，簡單／中等／困難），還有殘局練習題（實戰殺局、少子殺局與得子），在限定步數內將死對方或贏得子力。',
       keywords: '中國象棋,象棋遊戲,線上象棋,象棋AI,Chinese Chess,策略遊戲,棋類遊戲,免費象棋',
       type: 'game',
       url: 'https://mtwmt.com/game/chinese-chess',
@@ -1233,6 +1267,7 @@ export class ChineseChess implements OnInit, OnDestroy {
     this.lastMove.set(null);
     this.feedback.set('');
     this.played.set([]);
+    this.tacticDone.set(false);
     this.endgameNote.set(null);
     this.endgameBusy.set(false);
     this.lastSelectedPiece = null;
@@ -1266,7 +1301,7 @@ export class ChineseChess implements OnInit, OnDestroy {
   }
 
   /** 題目清單裡換主題（只是瀏覽）；0 題主題不切換 */
-  protected browseToFilter(filter: EndgameThemeFilter): void {
+  protected browseToFilter(filter: EndgameFilter): void {
     if (this.browseFilter() === filter) return;
     const option = this.themeFilters().find((o) => o.value === filter);
     if (!option || option.count === 0) return;
@@ -1386,18 +1421,38 @@ export class ChineseChess implements OnInit, OnDestroy {
       return { text: this.needsReload() ? PUZZLES_LOAD_FAILED_AGAIN : PUZZLES_LOAD_FAILED, tone: 'danger', action: 'retry' };
     }
     const first = puzzleFirst(puzzle);
-    if (state.status.gameOver) {
-      if (state.status.winner !== first) return { text: '沒有過關，按「重來」再試一次。', tone: 'danger', action: 'puzzle' };
-      const text = this.hasNextPuzzle() ? '過關！' : '過關！這是最後一題。';
+    if (this.tacticDone() || (state.status.gameOver && state.status.winner === first)) {
+      const gained = this.solvedDetail(puzzle, state);
+      const text = this.hasNextPuzzle() ? `過關！${gained}` : `過關！${gained ? gained + '。' : ''}這是最後一題。`;
       return { text, tone: 'success', action: this.hasNextPuzzle() ? 'next' : 'puzzle' };
     }
+    if (state.status.gameOver) return { text: '沒有過關，按「重來」再試一次。', tone: 'danger', action: 'puzzle' };
     const note = this.endgameNote();
     if (note) return { ...note, action: 'puzzle' };
     if (this.feedback()) return { text: this.feedback(), tone: 'normal', action: 'puzzle' };
     const side = first === PlayerColor.RED ? '紅先' : '黑先';
     // 走過之後寫剩下幾步，不再回到總手數（數字前後是不換行空格，數字和「步」不會被拆到兩行）
-    const goal = this.played().length ? `還剩 ${this.movesLeft(puzzle)} 步` : `${puzzle.moves} 步內取勝`;
-    return { text: `${endgameKindLabel(this.kind())}・${puzzle.theme}：${side}，${goal}`, tone: 'normal', action: 'puzzle' };
+    const goal = this.played().length ? `還剩 ${this.movesLeft(puzzle)} 步` : `${puzzle.moves} 步內${ENDGAME_GOAL[this.kind()]}`;
+    // 得子的主題是兵種組合，對玩家沒有意義，只寫種類
+    const title = this.kind() === 'tactic' ? endgameKindLabel('tactic') : `${endgameKindLabel(this.kind())}・${puzzle.theme}`;
+    return { text: `${title}：${side}，${goal}`, tone: 'normal', action: 'puzzle' };
+  }
+
+  /**
+   * 過關訊息「過關！」後面接的字：
+   * 得子寫得到什麼（走完解法末端）、途中將死就寫將死；少子殺局寫殺法名稱；殺局寫將死或困斃
+   */
+  private solvedDetail(puzzle: EndgamePuzzle, state: GameState): string {
+    const ending = state.status.winReason === REASON_STALEMATE ? '困斃' : '將死';
+    switch (this.kind()) {
+      case 'tactic':
+        if (this.tacticDone()) return puzzle.gain ? `得${puzzle.gain}` : '';
+        return ending;
+      case 'basic':
+        return mateName(puzzle) || ending;
+      default:
+        return ending;
+    }
   }
 
   /** 玩家還剩幾步（對方應著不算） */
@@ -1428,7 +1483,11 @@ export class ChineseChess implements OnInit, OnDestroy {
     this.endgameNote.set(null);
 
     const won = result.status.gameOver && result.status.winner === puzzleFirst(puzzle);
-    if (won) {
+    // 得子：走完解法的最後一步（對方在解法裡沒有應著）就過關；殺局的解法一定以將死結尾，由 won 判斷
+    const tacticEnd =
+      this.kind() === 'tactic' && options.has(move) && nextMoves(puzzle.lines, [...this.played(), move]).size === 0;
+    if (won || tacticEnd) {
+      this.tacticDone.set(!won);
       this.markPuzzleSolved(puzzle);
     } else if (options.has(move)) {
       this.played.update((list) => [...list, move]);
@@ -1474,7 +1533,7 @@ export class ChineseChess implements OnInit, OnDestroy {
   /** 提示：選好解法的下一步那顆棋、只標出該走到的那一點，訊息列寫出記譜；有多個必勝著法時挑最快取勝的 */
   protected showEndgameHint(): void {
     const puzzle = this.puzzle();
-    if (!puzzle || !this.canInteract() || this.gameOver()) return;
+    if (!puzzle || !this.canInteract() || this.gameOver() || this.tacticDone()) return;
     const best = [...nextMoves(puzzle.lines, this.played())].sort((a, b) => a[1] - b[1])[0];
     if (!best) return;
     const { from, to } = fromIccs(best[0]);
