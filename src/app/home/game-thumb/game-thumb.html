@@ -1,0 +1,50 @@
+@switch (kind()) {
+@case ('pet-match') {
+<div class="thumb thumb--pets">
+  @for (pet of petCells; track $index) {
+  <span class="pet" [class.pet--gone]="!pet" [class.pet--picked]="$index === 4 || $index === 7">
+    @if (pet) {
+    <app-pet-icon [name]="pet" />
+    }
+  </span>
+  }
+  <!-- 示意：兩張貓被選中並連線 -->
+  <svg class="pet-line" viewBox="0 0 4 3" preserveAspectRatio="none">
+    <polyline points="0.5,1.5 3.5,1.5" />
+  </svg>
+</div>
+}
+@case ('minesweeper') {
+<div class="thumb thumb--mines">
+  @for (cell of mineCells; track $index) {
+  <span class="mine-cell" [class.mine-cell--hidden]="cell < 0" [attr.data-count]="cell > 0 ? cell : null">
+    @if (cell === -2) {
+    <app-icon name="flag" />
+    } @else if (cell > 0) {
+    {{ cell }}
+    }
+  </span>
+  }
+</div>
+}
+@case ('chinese-chess') {
+<div class="thumb thumb--chess">
+  <svg viewBox="0 0 40 30" preserveAspectRatio="xMidYMid slice">
+    <g class="chess-lines">
+      <path d="M0 5h40M0 15h40M0 25h40M5 0v30M15 0v30M25 0v30M35 0v30" />
+      <path d="M15 5l10 10M25 5 15 15" />
+    </g>
+  </svg>
+  <span class="piece piece--black" style="left: 50%; top: 16.7%">將</span>
+  <span class="piece piece--red" style="left: 25%; top: 83.3%">帥</span>
+  <span class="piece piece--red" style="left: 75%; top: 50%">炮</span>
+</div>
+}
+@case ('snake') {
+<div class="thumb thumb--snake">
+  @for (dot of snakeDots; track $index) {
+  <span class="snake-dot" [class]="'snake-dot--' + dot"></span>
+  }
+</div>
+}
+}

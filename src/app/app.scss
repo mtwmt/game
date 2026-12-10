@@ -1,0 +1,24 @@
+.site-footer {
+  padding-block: 24px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-chalk-faint);
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover {
+      color: var(--color-chalk);
+    }
+  }
+}
+
+// 遊戲頁（有遊戲面板 .frame 的頁面）不顯示頁尾：木框剛好放滿視窗（board-fit），頁尾在下面會讓整頁可以捲動
+// 首頁照常顯示。前提：Angular 的樣式封裝不會在 :has() 裡加 _ngcontent 屬性
+// （22.3 編譯成 .shell[_ngcontent-…]:has(.frame) .site-footer[_ngcontent-…]），所以比對得到遊戲元件裡的 .frame；
+// Jest 不載入元件樣式，這條只能在瀏覽器驗證（getComputedStyle(footer).display）
+.shell:has(.frame) .site-footer {
+  display: none;
+}

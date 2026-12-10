@@ -19,29 +19,47 @@ export class ChessValidation {
    * @returns 移動是否合法
    */
   static isMoveLegal(move: { from: Position; to: Position }, gameState: GameState): boolean {
-    const board = gameState.board;
-    const piece = board[move.from.y][move.from.x];
-    if (!piece) return false;
+    const piece = gameState.board[move.from.y][move.from.x];
+    return !!piece && this.leavesOwnKingSafe(gameState.board, piece, move.to);
+  }
 
-    // 備份原始狀態
-    const originalTarget = board[move.to.y][move.to.x];
-    const originalPos = piece.position;
+  /**
+   * 模擬走一步，檢查走完後自己的將帥是否安全
+   * 走完仍被將軍、或讓兩個將帥照面，都是不能走的棋
+   * @param board 棋盤狀態（模擬後會還原）
+   * @param piece 要走的棋子
+   * @param to 目標位置
+   */
+  static leavesOwnKingSafe(board: (ChessPiece | null)[][], piece: ChessPiece, to: Position): boolean {
+    const from = piece.position;
+    const originalTarget = board[to.y][to.x];
 
-    // 模擬移動
-    board[move.to.y][move.to.x] = piece;
-    board[move.from.y][move.from.x] = null;
-    piece.position = move.to;
+    board[to.y][to.x] = piece;
+    board[from.y][from.x] = null;
+    piece.position = to;
 
-    // 檢查是否會讓自己被將軍（送死檢查）
-    const wouldBeInCheck = this.isInCheck(board, piece.color);
+    const safe = !this.isInCheck(board, piece.color) && !this.wouldKingsFaceEachOther(board);
 
-    // 還原棋盤狀態
-    board[move.from.y][move.from.x] = piece;
-    board[move.to.y][move.to.x] = originalTarget;
-    piece.position = originalPos;
+    board[from.y][from.x] = piece;
+    board[to.y][to.x] = originalTarget;
+    piece.position = from;
 
-    // 只有不會送死的移動才是合法的（允許王見王）
-    return !wouldBeInCheck;
+    return safe;
+  }
+
+  /**
+   * 這一方是否還有任何合法的棋可走
+   */
+  static hasLegalMove(board: (ChessPiece | null)[][], color: PlayerColor): boolean {
+    for (let y = 0; y < 10; y++) {
+      for (let x = 0; x < 9; x++) {
+        const piece = board[y][x];
+        if (!piece || piece.color !== color) continue;
+        const moves = PieceMovesManager.getPieceMoves(piece, board);
+        if (moves.some((to) => this.leavesOwnKingSafe(board, piece, to))) return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -125,7 +143,7 @@ export class ChessValidation {
       for (let x = 0; x < 9; x++) {
         const piece = board[y][x];
         if (piece && piece.color === oppositeColor) {
-          const possibleMoves = PieceMovesManager.getPieceMoves(piece, board, false);
+          const possibleMoves = PieceMovesManager.getPieceMoves(piece, board);
           if (possibleMoves.some((move) => move.x === kingPos!.x && move.y === kingPos!.y)) {
             return true;
           }
@@ -185,71 +203,17 @@ export class ChessValidation {
    * @returns 是否為將死
    */
   static isCheckmate(board: (ChessPiece | null)[][], color: PlayerColor): boolean {
-    // 必須處於將軍狀態
-    if (!this.isInCheck(board, color)) {
-      return false;
-    }
-
-    // 嘗試所有可能的移動，看是否能解除將軍
-    for (let y = 0; y < 10; y++) {
-      for (let x = 0; x < 9; x++) {
-        const piece = board[y][x];
-        if (piece && piece.color === color) {
-          const possibleMoves = PieceMovesManager.getPieceMoves(piece, board);
-          for (const move of possibleMoves) {
-            // 模擬移動
-            const originalTarget = board[move.y][move.x];
-            const originalPos = piece.position;
-
-            board[move.y][move.x] = piece;
-            board[y][x] = null;
-            piece.position = move;
-
-            // 檢查移動後是否仍然被將軍
-            const stillInCheck = this.isInCheck(board, color);
-
-            // 還原移動
-            board[y][x] = piece;
-            board[move.y][move.x] = originalTarget;
-            piece.position = originalPos;
-
-            if (!stillInCheck) {
-              return false; // 找到可以解除將軍的移動
-            }
-          }
-        }
-      }
-    }
-
-    return true; // 沒有移動可以解除將軍，確認為將死
+    return this.isInCheck(board, color) && !this.hasLegalMove(board, color);
   }
 
   /**
-   * 檢查是否為和棋
+   * 檢查是否困斃：沒被將軍，但已經無棋可走（象棋規則判負，不是和棋）
    * @param board 棋盤狀態
    * @param color 檢查的顏色
-   * @returns 是否為和棋
+   * @returns 是否困斃
    */
   static isStalemate(board: (ChessPiece | null)[][], color: PlayerColor): boolean {
-    // 如果處於將軍狀態，不是平局而是將死
-    if (this.isInCheck(board, color)) {
-      return false;
-    }
-
-    // 檢查是否有任何合法移動
-    for (let y = 0; y < 10; y++) {
-      for (let x = 0; x < 9; x++) {
-        const piece = board[y][x];
-        if (piece && piece.color === color) {
-          const moves = PieceMovesManager.getPieceMoves(piece, board);
-          if (moves.length > 0) {
-            return false; // 有可用移動，不是和棋
-          }
-        }
-      }
-    }
-
-    return true;
+    return !this.isInCheck(board, color) && !this.hasLegalMove(board, color);
   }
 
   // ==========================================

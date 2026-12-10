@@ -1,0 +1,105 @@
+@use '../../../shared/styles/bevel' as *;
+
+:host {
+  display: contents;
+}
+
+// 主題篩選：固定在彈窗內文頂端，紙色不透明蓋住下方捲動題目；共用 36px 砂色按鈕，窄螢幕自然換行
+.puzzle-filters {
+  position: sticky;
+  // sticky 的 top 從內容區起算，扣掉內距才會貼齊捲動區頂端
+  top: calc(-1 * var(--modal-body-pad));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: calc(-1 * var(--modal-body-pad)) calc(-1 * var(--modal-body-pad)) 12px;
+  padding: var(--modal-body-pad) var(--modal-body-pad) 12px;
+  background: var(--color-paper);
+}
+
+.puzzle-filter {
+  gap: 4px;
+  padding-inline: 10px;
+  @include focus-ring(var(--color-ink));
+}
+
+.puzzle-filter--active,
+.puzzle-filter--active:hover {
+  @include sand-sunken;
+  background: var(--color-paper);
+  font-weight: 700;
+}
+
+// ── 殘局題目清單（彈窗內，紙底） ──
+.puzzle-group {
+  margin-bottom: 16px;
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+.puzzle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--control-h), 1fr));
+  gap: 6px;
+}
+
+.puzzle-item {
+  @include sand-raised;
+  height: var(--control-h);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  @include focus-ring(var(--color-ink));
+
+  &:hover {
+    background: var(--color-sand-hover);
+  }
+}
+
+// 已過關：木色底、粉筆白字
+.puzzle-item--solved {
+  @include raised(var(--color-wood-hi), var(--color-sand-lo), var(--color-wood));
+  color: var(--color-chalk);
+
+  &:hover {
+    background: var(--color-wood-hi);
+  }
+}
+
+// 目前這一題：格子裡面一圈內框（字的顏色），和畫在格子外面的鍵盤焦點框分得開
+.puzzle-item--current {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 2px solid currentColor;
+    pointer-events: none;
+  }
+}
+
+.puzzle-total {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-wood-hi);
+}
+
+.puzzle-credit {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-wood-hi);
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

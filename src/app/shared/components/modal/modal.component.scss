@@ -1,0 +1,82 @@
+@use '../../styles/bevel' as *;
+
+// host 不產生盒子：彈窗關著時不在父層版面裡佔位（例如不會在 flex 欄多吃一個 gap）
+:host {
+  display: contents;
+}
+
+// 原生 <dialog>：showModal() 放進 top layer，背後自動 inert
+// UA 樣式（max-width、color、overflow…）與 Tailwind preflight 的 margin: 0 都在這裡寫明，外觀和原本的 div 版相同
+.modal {
+  @include frame;
+  flex-direction: column;
+  gap: 8px;
+  width: min(28rem, 100vw - 24px);
+  max-width: none;
+  max-height: 85dvh;
+  margin: auto;
+  padding: 8px;
+  overflow: visible;
+  color: inherit;
+  outline: none;
+
+  // 開著才排版；關著交給 UA 的 display: none
+  &[open] {
+    display: flex;
+  }
+
+  &::backdrop {
+    background: rgb(20 15 12 / 0.72);
+  }
+}
+
+.modal--md {
+  width: min(36rem, 100vw - 24px);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 4px;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-chalk);
+  }
+}
+
+.modal-body {
+  @include well;
+  max-height: 70dvh;
+  overflow-y: auto;
+  scroll-padding-top: var(--modal-scroll-pad-top, 0px);
+  // 投影進來的內容要貼齊捲動區邊緣時（例如固定在頂端的篩選列）用同一個變數抵銷
+  --modal-body-pad: 16px;
+  padding: var(--modal-body-pad);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.5;
+  // 內文過長時本身是 Tab 停留點：框畫在外側的木框上（距凹槽邊 2px、寬 2px，落在面板 8px 的內距與標題列下的 8px 間隔裡），深底用琥珀
+  // 畫在外側，捲動的文字不會從框線底下經過，也不會壓到佔版面的捲軸
+  @include focus-ring(var(--color-honey), 2px);
+}
+
+// 遮罩與面板一起淡入（原本面板是遮罩的子元素，跟著一起淡入）
+@media (prefers-reduced-motion: no-preference) {
+  .modal,
+  .modal::backdrop {
+    animation: modal-fade-in 120ms ease-out;
+  }
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+  }
+}

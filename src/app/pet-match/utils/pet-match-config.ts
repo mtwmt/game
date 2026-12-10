@@ -41,50 +41,6 @@ export const GAME_CONSTANTS = {
   TIMER_INTERVAL: 1000, // 1秒
 } as const;
 
-// 寵物表情符號
-export const PET_EMOJIS = [
-  '🐶', // Dog
-  '🐱', // Cat
-  '🐭', // Mouse
-  '🐹', // Hamster
-  '🐰', // Rabbit
-  '🦊', // Fox
-  '🐻', // Bear
-  '🐼', // Panda
-  '🐷', // Pig
-  '🐸', // Frog
-  '🐵', // Monkey
-  '🦋', // Butterfly
-  '🐔', // Chicken
-  '🦆', // Duck
-  '🦅', // Eagle
-  '🦉', // Owl
-  '🐺', // Wolf
-  '🐗', // Boar
-] as const;
-
-// 寵物顏色配置
-export const PET_COLORS = [
-  'from-blue-400 to-blue-600 border-blue-300', // 🐶 Dog
-  'from-pink-400 to-pink-600 border-pink-300', // 🐱 Cat
-  'from-gray-400 to-gray-600 border-gray-300', // 🐭 Mouse
-  'from-yellow-400 to-yellow-600 border-yellow-300', // 🐹 Hamster
-  'from-purple-400 to-purple-600 border-purple-300', // 🐰 Rabbit
-  'from-orange-400 to-orange-600 border-orange-300', // 🦊 Fox
-  'from-amber-600 to-amber-800 border-amber-400', // 🐻 Bear
-  'from-slate-400 to-slate-600 border-slate-300', // 🐼 Panda
-  'from-rose-400 to-rose-600 border-rose-300', // 🐷 Pig
-  'from-green-400 to-green-600 border-green-300', // 🐸 Frog
-  'from-teal-400 to-teal-600 border-teal-300', // 🐵 Monkey
-  'from-violet-400 to-violet-600 border-violet-300', // 🦋 Butterfly
-  'from-red-400 to-red-600 border-red-300', // 🐔 Chicken
-  'from-cyan-400 to-cyan-600 border-cyan-300', // 🦆 Duck
-  'from-indigo-400 to-indigo-600 border-indigo-300', // 🦅 Eagle
-  'from-fuchsia-400 to-fuchsia-600 border-fuchsia-300', // 🦉 Owl
-  'from-zinc-400 to-zinc-600 border-zinc-300', // 🐺 Wolf
-  'from-stone-400 to-stone-600 border-stone-300', // 🐗 Boar
-] as const;
-
 /**
  * 動態計算最適合手機版的棋盤配置
  * 連連看特殊需求：總格子數必須為雙數（配對遊戲）
@@ -95,11 +51,11 @@ export function calculateOptimalMobileBoard(
 ): { width: number; height: number; petTypes: number } {
   // 使用共用的棋盤計算器
   const config = {
-    cellSize: 48, // 連連看方塊較大 (48px vs 32px)
-    paddingHorizontal: 40,
-    paddingVertical: 280, // 連連看上方統計區域較大
-    gapTotal: 2,
-    borderTotal: 4,
+    cellSize: 42, // 牌 42px（含 2px 縫），見 pet-match.scss
+    paddingHorizontal: 38, // 頁面左右邊距 16 + 木框 22
+    paddingVertical: 234, // 標題列、操作列、狀態列、訊息列、木框與頁尾邊距
+    gapTotal: 0, // 縫已算在牌的 42px 裡
+    borderTotal: 6, // 棋盤凹槽邊框
     minBoardSize: 6,
     maxBoardWidth: 10, // 手機版限制較小的寬度
     maxBoardHeight: 15,

@@ -3,6 +3,7 @@ import { BaseAIStrategy, AIStrategyResult } from './base-strategy';
 import { PlayerColor, GameState, PieceType } from '../chinese-chess-piece.interface';
 import { ChessValidation } from '../utils/chinese-chess-validation';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { debugLog } from '../utils/debug-log';
 
 @Injectable({
   providedIn: 'root'
@@ -25,29 +26,26 @@ export class GeminiAIStrategy extends BaseAIStrategy {
       const apiKey = userApiKey;
 
       if (!apiKey || apiKey === 'YOUR_GEMINI_API_KEY_HERE') {
-        console.log('❌ Gemini API Key 未設置，請在設定中輸入 API Key');
+        debugLog('Gemini API Key 未設置，請在設定中輸入 API Key');
         return null;
       }
 
       // 使用 Google Generative AI SDK
-      console.log(
-        '🔑 使用 API Key:',
-        apiKey ? `${apiKey.substring(0, 8)}...${apiKey.substring(apiKey.length - 4)}` : '無'
-      );
+      // 不要把 API Key 的任何片段印到 console
       const genAI = new GoogleGenerativeAI(apiKey);
       const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
-      console.log('📡 準備呼叫 Gemini API...');
+      debugLog('準備呼叫 Gemini API...');
 
       const prompt = this.createGeminiPrompt(gameState);
-      console.log('🚀 正在呼叫 Gemini API...');
+      debugLog('正在呼叫 Gemini API...');
       const result = await model.generateContent(prompt);
-      console.log('✅ Gemini API 呼叫成功！');
+      debugLog('Gemini API 呼叫成功！');
       const response = await result.response;
       const text = response.text();
-      console.log('📝 Gemini 回應長度:', text?.length || 0);
+      debugLog('Gemini 回應長度:', text?.length || 0);
 
       if (!text) {
-        console.log('❌ Gemini 沒有返回有效回應');
+        debugLog('Gemini 沒有返回有效回應');
         return null;
       }
 
@@ -59,11 +57,11 @@ export class GeminiAIStrategy extends BaseAIStrategy {
 
           // 驗證回應結構
           if (!this.isValidGeminiResponse(geminiResponse)) {
-            console.warn('❌ Gemini 回應格式無效');
+            console.warn('Gemini 回應格式無效');
             return null;
           }
-        console.log('🤖 Gemini 分析:', geminiResponse.analysis);
-        console.log('🤖 選擇理由:', geminiResponse.reasoning);
+        debugLog('Gemini 分析:', geminiResponse.analysis);
+        debugLog('選擇理由:', geminiResponse.reasoning);
 
         // 驗證移動是否有效
         const possibleMoves = this.getAllPossibleMoves(gameState, PlayerColor.BLACK);
@@ -75,22 +73,22 @@ export class GeminiAIStrategy extends BaseAIStrategy {
             analysis: `${geminiResponse.analysis} - ${geminiResponse.reasoning}`
           };
         } else {
-          console.log('❌ Gemini 提供的移動無效');
+          debugLog('Gemini 提供的移動無效');
         }
         } catch (parseError) {
-          console.error('❌ 無法解析 Gemini JSON 回應:', parseError);
+          console.error('無法解析 Gemini JSON 回應:', parseError);
           return null;
         }
       }
     } catch (error) {
-      console.error('❌ Gemini API 調用失敗:', error);
+      console.error('Gemini API 調用失敗:', error);
     }
 
     return null;
   }
 
   getThinkingDescription(): string {
-    return '🤖 Gemini AI 正在分析棋局...';
+    return 'Gemini AI 正在分析棋局...';
   }
 
   private createGeminiPrompt(gameState: GameState): string {

@@ -1,0 +1,47 @@
+// 全站立體手法：硬邊、無模糊的內陰影（見 docs/design-system.md 2.4）
+// 元件 SCSS 以相對路徑 @use 本檔。
+
+// 凸起：左上亮、右下暗
+@mixin raised($face, $hi, $lo, $w: 3px) {
+  background: $face;
+  box-shadow:
+    inset $w $w 0 $hi,
+    inset (-$w) (-$w) 0 $lo;
+}
+
+// 凹下：明暗反轉
+@mixin sunken($hi, $lo, $w: 3px) {
+  box-shadow:
+    inset $w $w 0 $lo,
+    inset (-$w) (-$w) 0 $hi;
+}
+
+// 砂色材質（遊戲操作、未翻開的格子）
+@mixin sand-raised($w: 3px) {
+  @include raised(var(--color-sand), var(--color-sand-hi), var(--color-sand-lo), $w);
+}
+
+@mixin sand-sunken($w: 3px) {
+  @include sunken(var(--color-sand-hi), var(--color-sand-lo), $w);
+}
+
+// 凹槽：嵌在木框裡的區域（棋盤、計數器）
+@mixin well($w: 3px) {
+  border: $w solid;
+  border-color: var(--color-wood-lo) var(--color-wood-hi) var(--color-wood-hi) var(--color-wood-lo);
+}
+
+// 木框：凸起的木頭外框
+@mixin frame($w: 3px) {
+  background: var(--color-wood);
+  border: $w solid;
+  border-color: var(--color-wood-hi) var(--color-wood-lo) var(--color-wood-lo) var(--color-wood-hi);
+}
+
+// 鍵盤焦點：深色表面用琥珀，淺色表面（棋盤格）用墨色
+@mixin focus-ring($color: var(--color-honey), $offset: 2px) {
+  &:focus-visible {
+    outline: 2px solid $color;
+    outline-offset: $offset;
+  }
+}

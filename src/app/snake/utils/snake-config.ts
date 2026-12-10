@@ -5,11 +5,24 @@ import { Direction, GameRule } from '../snake.interface';
  */
 export const GAME_CONFIG = {
   boardSize: 20,           // 棋盤大小 (20x20)
-  gameSpeed: 150,          // 遊戲速度 (毫秒)
+  gameSpeed: 150,          // 起始速度：每步間隔 (毫秒)
+  minGameSpeed: 70,        // 最快速度：每步間隔下限 (毫秒)
+  speedUpEvery: 5,         // 每吃幾個食物加速一次
+  speedUpStep: 10,         // 每次加速縮短的間隔 (毫秒)
   initialSnakeLength: 1,   // 初始蛇身長度
   scorePerFood: 10,        // 每個食物的分數
   minSwipeDistance: 30,    // 最小滑動距離 (px)
+  directionQueueSize: 2,   // 最多先記幾個還沒走的轉向
 } as const;
+
+/**
+ * 依分數算出目前的每步間隔：每吃 speedUpEvery 個食物快 speedUpStep 毫秒，最快 minGameSpeed
+ */
+export function getGameSpeed(score: number): number {
+  const foodEaten = Math.floor(score / GAME_CONFIG.scorePerFood);
+  const speedUps = Math.floor(foodEaten / GAME_CONFIG.speedUpEvery);
+  return Math.max(GAME_CONFIG.minGameSpeed, GAME_CONFIG.gameSpeed - speedUps * GAME_CONFIG.speedUpStep);
+}
 
 /**
  * 初始位置配置
@@ -55,6 +68,6 @@ export const GAME_RULES: GameRule = {
     '避免撞到邊界牆壁或蛇身本體，否則遊戲結束',
     '按空白鍵可以暫停/繼續遊戲',
     '遊戲目標是獲得最高分數，挑戰自己的極限',
-    '蛇移動速度固定，需要提前預判路線'
+    '每吃 5 個食物速度會變快一點'
   ]
 };

@@ -11,6 +11,9 @@ import { getDifficultyConfigs } from './utils/minesweeper-config';
 import { MinesweeperValidation } from './utils/minesweeper-validation';
 import { MineGenerator } from './utils/minesweeper-mine-generator';
 
+/** 計時更新間隔：秒數由經過時間算出，更新得比一秒密，畫面才不會慢半拍 */
+const TIMER_TICK_MS = 250;
+
 export const initialGameState: GameState = {
   board: [],
   width: 9,
@@ -21,7 +24,7 @@ export const initialGameState: GameState = {
   gameStatus: GameStatus.WAITING,
   gameTime: 0,
   isFirstClick: true,
-  difficulty: Difficulty.EXPERT,
+  difficulty: Difficulty.BEGINNER,
 };
 
 @Injectable({
@@ -32,6 +35,10 @@ export class MinesweeperService {
   gameState = signal<GameState>({ ...initialGameState });
 
   private gameTimer: number | null = null;
+  /** 計時起點；暫停過的時間會補進來，所以「現在 − 起點」就是實際遊戲時間 */
+  private timerStartedAt = 0;
+  /** 暫停的時間點；沒有暫停時是 null */
+  private pausedAt: number | null = null;
   private isMobile: boolean = false;
   private screenWidth: number = 0;
   private screenHeight: number = 0;
@@ -48,7 +55,7 @@ export class MinesweeperService {
   /**
    * 初始化新遊戲
    */
-  initializeGame(difficulty: Difficulty = Difficulty.EXPERT): void {
+  initializeGame(difficulty: Difficulty = Difficulty.BEGINNER): void {
     this.stopTimer();
     const difficultyConfigs = getDifficultyConfigs(this.isMobile, this.screenWidth, this.screenHeight);
     const config = difficultyConfigs[difficulty];
@@ -156,20 +163,22 @@ export class MinesweeperService {
     if (MinesweeperValidation.checkGameOver(currentState.board[position.y][position.x])) {
       currentState.gameStatus = GameStatus.LOST;
       currentState.triggeredMinePosition = position; // 記錄觸發地雷位置
-      this.stopTimer();
+      this.finishTimer(currentState);
       this.revealAllMines(currentState);
     } else if (MinesweeperValidation.checkWinCondition(currentState)) {
       currentState.gameStatus = GameStatus.WON;
-      this.stopTimer();
+      this.finishTimer(currentState);
     }
 
     // 使用 signal.update() 觸發變更檢測
-    // 只需要更新狀態，不需要深拷貝整個 board
+    // 只需要更新狀態，不需要深拷貝整個 board；這次改到的欄位都明寫，不靠 currentState 剛好是同一個物件
     this.gameState.update(state => ({
       ...state,
       board: currentState.board,
       revealedCount: currentState.revealedCount,
       gameStatus: currentState.gameStatus,
+      gameTime: currentState.gameTime,
+      isFirstClick: currentState.isFirstClick,
       triggeredMinePosition: currentState.triggeredMinePosition
     }));
 
@@ -179,6 +188,29 @@ export class MinesweeperService {
       cellsRevealed,
       gameStatus: currentState.gameStatus,
     };
+  }
+
+  /**
+   * 點已翻開的數字：周圍插的旗子數等於數字時，一次翻開其餘未插旗的鄰格。
+   * 旗子插錯的話會踩到地雷，和一般踩地雷規則相同
+   */
+  chordCell(position: Position): void {
+    const state = this.gameState();
+    if (state.isFirstClick || !MinesweeperValidation.canMakeMove(state)) return;
+
+    const cell = state.board[position.y]?.[position.x];
+    if (!cell?.isRevealed || cell.neighborMineCount === 0) return;
+
+    const neighbors = MinesweeperValidation.getNeighborPositions(position, state.width, state.height);
+    const flagged = neighbors.filter((p) => state.board[p.y][p.x].isFlagged).length;
+    if (flagged !== cell.neighborMineCount) return;
+
+    for (const neighbor of neighbors) {
+      const target = this.gameState().board[neighbor.y][neighbor.x];
+      if (target.isRevealed || target.isFlagged) continue;
+      this.revealCell(neighbor);
+      if (this.gameState().gameStatus !== GameStatus.PLAYING) break;
+    }
   }
 
   /**
@@ -287,24 +319,67 @@ export class MinesweeperService {
   }
 
   /**
-   * 開始計時器
+   * 開始計時器（第一次翻開時）
    */
   private startTimer(): void {
-    this.gameTimer = window.setInterval(() => {
-      const currentState = this.gameState();
-      currentState.gameTime++;
-      this.gameState.set({ ...currentState });
-    }, 1000);
+    this.timerStartedAt = Date.now();
+    this.pausedAt = null;
+    this.runTimer();
   }
 
   /**
-   * 停止計時器
+   * 暫停計時（切到別的分頁、看規則時）；一局沒在計時就不動作
+   */
+  pauseTimer(): void {
+    if (this.gameTimer === null) return;
+    this.stopTimer();
+    this.pausedAt = Date.now();
+  }
+
+  /**
+   * 繼續計時：暫停的時間補回起點，不算進遊戲時間；沒有暫停過就不動作
+   */
+  resumeTimer(): void {
+    if (this.pausedAt === null) return;
+    this.timerStartedAt += Date.now() - this.pausedAt;
+    this.pausedAt = null;
+    this.runTimer();
+  }
+
+  private runTimer(): void {
+    this.gameTimer = window.setInterval(() => {
+      const seconds = this.elapsedSeconds();
+      if (seconds !== this.gameState().gameTime) {
+        this.gameState.update((state) => ({ ...state, gameTime: seconds }));
+      }
+    }, TIMER_TICK_MS);
+  }
+
+  /**
+   * 這一局玩了幾秒：暫停中算到暫停那一刻（暫停的時間還沒補回起點）；系統時鐘往回調時不會是負的
+   */
+  private elapsedSeconds(): number {
+    const now = this.pausedAt ?? Date.now();
+    return Math.max(0, Math.floor((now - this.timerStartedAt) / 1000));
+  }
+
+  /**
+   * 一局結束：時間補到這一刻再停表。寫進傳入的狀態，呼叫端更新 signal 時要明寫 gameTime
+   */
+  private finishTimer(state: GameState): void {
+    state.gameTime = this.elapsedSeconds();
+    this.stopTimer();
+  }
+
+  /**
+   * 停止計時器，也清掉暫停狀態（service 是全站共用，不能把暫停留給下一局）
    */
   private stopTimer(): void {
-    if (this.gameTimer) {
+    if (this.gameTimer !== null) {
       clearInterval(this.gameTimer);
       this.gameTimer = null;
     }
+    this.pausedAt = null;
   }
 
   /**

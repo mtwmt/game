@@ -1,0 +1,128 @@
+@use '../../styles/bevel' as *;
+
+:host {
+  display: block;
+}
+
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--control-h);
+  // 右邊按鈕要不要縮，看標題列自己的寬度，不看視窗寬：
+  // 棋盤受高度限制時（手機橫放等）這一欄最窄只有 24rem（384px），比視窗窄很多
+  container: game-header / inline-size;
+}
+
+.game-header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  // 「?」鈕不縮（它本來就有 min-width，這裡把意圖寫明）
+  .btn {
+    flex-shrink: 0;
+  }
+
+  h1 {
+    // 安全網：萬一還是不夠寬（例如 Windows 保留捲軸寬度又放大頁面），標題用省略號截斷，不會壓到右邊的按鈕
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-chalk);
+    white-space: nowrap;
+
+    @media (min-width: 640px) {
+      font-size: 22px;
+    }
+  }
+}
+
+.game-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+// iframe 內容無法靠右，寬度要接近按鈕實際寬度（Star＋一位數約 76px，留到兩位數）
+.github-star {
+  display: block;
+  width: 82px;
+  height: 20px;
+}
+
+// 贊助鈕：木底＋蜂蜜色斜面（左上 honey、右下 honey-lo），字與杯子用蜂蜜色
+// 不用實心蜂蜜（.btn--primary）：遊戲裡實心蜂蜜代表「下一步按這顆」（播放、再玩一次、下一題），標題列不搶這個位置
+// 也不用平的蜂蜜框：會被看成一直停在鍵盤焦點上
+.sponsor-btn {
+  @include raised(var(--color-wood), var(--color-honey), var(--color-honey-lo));
+  color: var(--color-honey);
+  --icon-accent: var(--color-honey-hi);
+  // 焦點框畫在按鈕外 2px 的桌面色上：ink 對桌面只有 1.07 看不到，honey 又會和斜面黏成雙框；和 .btn--primary 一樣用 chalk
+  @include focus-ring(var(--color-chalk));
+
+  &:hover {
+    background: var(--color-wood-hover);
+  }
+
+  &:active {
+    @include sunken(var(--color-honey), var(--color-honey-lo));
+  }
+}
+
+// 標題列窄的時候，右邊依序縮（門檻是「標題列寬」，不看視窗寬，不要改回 media query）：
+//   首頁鈕只留圖示 → 贊助「請我喝杯咖啡」改「贊助」→ 贊助只留杯子
+// 手機直向時標題列寬＝視窗寬－16（左右頁邊距各 8）；寬度要求以標題最長的「寵物連連看」計算，每個門檻留 8px 餘裕
+// 首頁（「遊戲中心」＋ Star）用同一套門檻，需要的寬度都比連連看小
+.sponsor-label--short {
+  display: none;
+}
+
+@container game-header (width < 368px) {
+  .home-label {
+    display: none;
+  }
+}
+
+@container game-header (width < 332px) {
+  .sponsor-label--long {
+    display: none;
+  }
+
+  .sponsor-label--short {
+    display: inline;
+  }
+}
+
+@container game-header (width < 276px) {
+  .sponsor-label--short {
+    display: none;
+  }
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.rules-index {
+  min-width: 1.5em;
+  font-weight: 700;
+  color: var(--color-wood-hi);
+}

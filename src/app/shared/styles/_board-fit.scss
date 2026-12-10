@@ -1,0 +1,15 @@
+// 棋盤格子大小：寬、高都放得進視窗，整個遊戲框（含棋盤底線）不用捲動
+// 需宣告在設定 --cols、--rows 的同一個元素上
+// 寬、高扣掉的固定空間來自 src/styles.scss 的 --fit-x、--fit-y，不要在各遊戲另外量
+// 寬度用 --viewport-w（不含捲軸的實際寬度），不直接用 100vw
+//
+// $rows：木框內棋盤以外的列數（操作列、狀態列、訊息列、提示列），每列 --control-h + --frame-gap
+// $max：格子最大尺寸
+// $extra-y：不是一般列的額外高度，例如象棋路數、時間條、方向鍵
+@mixin board-fit($rows, $max, $extra-y: 0px) {
+  --cell: min(
+    #{$max},
+    calc((var(--viewport-w) - var(--fit-x)) / var(--cols)),
+    calc((100dvh - var(--fit-y) - #{$rows} * (var(--control-h) + var(--frame-gap)) - #{$extra-y}) / var(--rows))
+  );
+}

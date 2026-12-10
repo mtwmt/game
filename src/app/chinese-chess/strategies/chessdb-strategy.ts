@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { BaseAIStrategy, AIStrategyResult } from './base-strategy';
 import { GameState, Position } from '../chinese-chess-piece.interface';
 import { ChineseChessService } from '../chinese-chess.service';
+import { debugLog } from '../utils/debug-log';
 
 /**
  * ChessDB.cn 雲庫 AI 策略
@@ -39,7 +40,7 @@ export class ChessDBStrategy extends BaseAIStrategy {
       clearTimeout(timeoutId);
       return response.ok;
     } catch (error) {
-      console.warn('⚠️ ChessDB API 不可用:', error);
+      console.warn('ChessDB API 不可用:', error);
       return false;
     }
   }
@@ -48,13 +49,13 @@ export class ChessDBStrategy extends BaseAIStrategy {
     try {
       // 將棋盤轉換為 FEN 格式
       const fen = this.chessService.convertToFEN(gameState);
-      console.log(`📡 查詢 ChessDB 雲庫 (難度: ${this.difficulty})...`, fen);
+      debugLog(`查詢 ChessDB 雲庫 (難度: ${this.difficulty})...`, fen);
 
       // 根據難度選擇查詢方式
       const moveData = await this.queryMoveByDifficulty(fen);
 
       if (!moveData) {
-        console.warn('⚠️ ChessDB 未返回有效走法');
+        console.warn('ChessDB 未返回有效走法');
         return null;
       }
 
@@ -62,12 +63,12 @@ export class ChessDBStrategy extends BaseAIStrategy {
       const result = this.parseChessDBMove(moveData, gameState);
 
       if (result) {
-        console.log('✅ ChessDB 推薦走法:', moveData);
+        debugLog('ChessDB 推薦走法:', moveData);
       }
 
       return result;
     } catch (error) {
-      console.error('❌ ChessDB 策略錯誤:', error);
+      console.error('ChessDB 策略錯誤:', error);
       return null;
     }
   }
@@ -78,7 +79,7 @@ export class ChessDBStrategy extends BaseAIStrategy {
       medium: '中等',
       hard: '困難',
     }[this.difficulty];
-    return `☁️ 查詢專業象棋雲庫 (${difficultyText})...`;
+    return `查詢專業象棋雲庫 (${difficultyText})...`;
   }
 
   /**
@@ -86,7 +87,7 @@ export class ChessDBStrategy extends BaseAIStrategy {
    */
   setDifficulty(difficulty: 'easy' | 'medium' | 'hard'): void {
     this.difficulty = difficulty;
-    console.log(`☁️ ChessDB 難度設為: ${difficulty}`);
+    debugLog(`ChessDB 難度設為: ${difficulty}`);
   }
 
   /**
@@ -131,19 +132,19 @@ export class ChessDBStrategy extends BaseAIStrategy {
 
       // 處理特殊情況
       if (text.includes('unknown')) {
-        console.warn('⚠️ ChessDB: 位置不在資料庫中');
+        console.warn('ChessDB: 位置不在資料庫中');
       } else if (text.includes('checkmate')) {
-        console.log('🏆 ChessDB: 已將死');
+        debugLog('ChessDB: 已將死');
       } else if (text.includes('stalemate')) {
-        console.log('🤝 ChessDB: 和局');
+        debugLog('ChessDB: 和局');
       }
 
       return null;
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        console.warn('⚠️ ChessDB 請求超時');
+        console.warn('ChessDB 請求超時');
       } else {
-        console.error('❌ ChessDB 請求失敗:', error);
+        console.error('ChessDB 請求失敗:', error);
       }
       return null;
     } finally {
@@ -177,7 +178,7 @@ export class ChessDBStrategy extends BaseAIStrategy {
       const moves = this.parseAllMoves(text);
 
       if (moves.length === 0) {
-        console.warn('⚠️ ChessDB: 沒有可用走法');
+        console.warn('ChessDB: 沒有可用走法');
         return null;
       }
 
@@ -185,9 +186,9 @@ export class ChessDBStrategy extends BaseAIStrategy {
       return this.selectMoveByDifficulty(moves);
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        console.warn('⚠️ ChessDB 請求超時');
+        console.warn('ChessDB 請求超時');
       } else {
-        console.error('❌ ChessDB 請求失敗:', error);
+        console.error('ChessDB 請求失敗:', error);
       }
       return null;
     } finally {
@@ -246,7 +247,7 @@ export class ChessDBStrategy extends BaseAIStrategy {
       const endIdx = Math.floor(moves.length * 0.5);
       const weakMoves = moves.slice(Math.max(startIdx, 0), Math.max(endIdx, 1));
       const selected = weakMoves[Math.floor(Math.random() * weakMoves.length)];
-      console.log(`🎲 簡單模式：從 ${weakMoves.length} 個較弱走法中選擇`);
+      debugLog(`簡單模式：從 ${weakMoves.length} 個較弱走法中選擇`);
       return selected?.move || moves[0].move;
 
     } else if (this.difficulty === 'medium') {
@@ -255,7 +256,7 @@ export class ChessDBStrategy extends BaseAIStrategy {
       const endIdx = Math.floor(moves.length * 0.4);
       const mediumMoves = moves.slice(0, Math.max(endIdx, 1));
       const selected = mediumMoves[Math.floor(Math.random() * mediumMoves.length)];
-      console.log(`🎯 中等模式：從 ${mediumMoves.length} 個中等走法中選擇`);
+      debugLog(`中等模式：從 ${mediumMoves.length} 個中等走法中選擇`);
       return selected?.move || moves[0].move;
 
     } else {
@@ -272,7 +273,7 @@ export class ChessDBStrategy extends BaseAIStrategy {
   private parseChessDBMove(uciMove: string, gameState: GameState): AIStrategyResult | null {
     // UCI 格式範例: "b2e2" (b列2行 到 e列2行)
     if (uciMove.length < 4) {
-      console.error('❌ 無效的 UCI 走法格式:', uciMove);
+      console.error('無效的 UCI 走法格式:', uciMove);
       return null;
     }
 
@@ -284,14 +285,14 @@ export class ChessDBStrategy extends BaseAIStrategy {
     const to = this.uciToPosition(toUci);
 
     if (!from || !to) {
-      console.error('❌ UCI 走法轉換失敗:', uciMove);
+      console.error('UCI 走法轉換失敗:', uciMove);
       return null;
     }
 
     // 驗證走法合法性
     const piece = gameState.board[from.y][from.x];
     if (!piece) {
-      console.error('❌ 起點沒有棋子:', from);
+      console.error('起點沒有棋子:', from);
       return null;
     }
 
@@ -301,7 +302,7 @@ export class ChessDBStrategy extends BaseAIStrategy {
 
     const isValid = this.chessService.isValidMove({ from, to }, validMoves);
     if (!isValid) {
-      console.error('❌ ChessDB 返回的走法不合法:', { from, to });
+      console.error('ChessDB 返回的走法不合法:', { from, to });
       return null;
     }
 

@@ -1,0 +1,69 @@
+<app-modal
+  [isOpen]="isOpen()"
+  title="殘局題目"
+  size="sm"
+  [hasFooter]="true"
+  [returnFocus]="returnFocus()"
+  [style.--modal-scroll-pad-top.px]="stickyOffset()"
+  (close)="close.emit()"
+>
+  <div #filterBar class="puzzle-filters" role="group" aria-label="主題篩選">
+    @for (option of filters(); track option.value) {
+    <button
+      type="button"
+      class="btn btn--secondary puzzle-filter"
+      [class.puzzle-filter--active]="activeFilter() === option.value"
+      [disabled]="option.count === 0"
+      [attr.aria-pressed]="activeFilter() === option.value"
+      [attr.aria-label]="option.label + '，共 ' + option.count + ' 題'"
+      (click)="filterChange.emit(option.value)"
+    >
+      <span>{{ option.label }}</span>
+      <span class="btn-count">{{ option.count }}</span>
+    </button>
+    }
+  </div>
+
+  @for (group of groups(); track group.label) {
+  <section class="puzzle-group">
+    <h3>{{ group.label }}</h3>
+    <div class="puzzle-grid">
+      @for (item of group.items; track item.index) {
+      <button
+        type="button"
+        class="puzzle-item"
+        [class.puzzle-item--solved]="item.solved"
+        [class.puzzle-item--current]="item.current"
+        [attr.aria-label]="item.label"
+        [attr.aria-current]="item.current ? 'true' : null"
+        (click)="choose.emit(item.index)"
+      >
+        {{ item.number }}
+      </button>
+      }
+    </div>
+  </section>
+  }
+
+  <div slot="footer">
+    <p class="puzzle-total">
+      @if (activeFilter() === 'all') {
+        已過關 {{ solvedCount() }} 題（深色格子）
+      } @else {
+        此主題已過關 {{ solvedCount() }} / {{ totalCount() }} 題（深色格子）
+      }
+    </p>
+    <!-- 題目與解法分屬兩個來源、兩種授權，細節見 endgame/README.md；
+         MIT 要求附上版權聲明與許可全文，放在 public/licenses/endgame-puzzles.txt（相對路徑，跟著 <base href> 走） -->
+    <p class="puzzle-credit">
+      題目取自
+      <a href="https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset" target="_blank" rel="noopener">CCPD 實戰棋譜</a
+      >（Yu-Han Tseng、Bo-Nian Chen，2026，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
+        >CC BY 4.0</a
+      >）；必勝解法由
+      <a href="https://github.com/Amadeus-ddc/xiangqi-coach" target="_blank" rel="noopener">xiangqi-coach</a>
+      整理驗證（<a href="licenses/endgame-puzzles.txt" target="_blank" rel="noopener">MIT 授權</a
+      >）。本站改為繁體並重新排序。
+    </p>
+  </div>
+</app-modal>

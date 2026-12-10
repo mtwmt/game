@@ -1,5 +1,5 @@
 import { Difficulty, DifficultyConfig } from '../minesweeper.interface';
-import { calculateOptimalBoard, DEFAULT_BOARD_CONFIG } from '../../shared/utils/board-calculator';
+import { calculateOptimalBoard, BoardCalculatorConfig } from '../../shared/utils/board-calculator';
 
 // PC版難度配置 - 傳統踩地雷尺寸
 export const DESKTOP_DIFFICULTY_CONFIGS: Record<Difficulty, DifficultyConfig> = {
@@ -58,13 +58,44 @@ export const MOBILE_DIFFICULTY_CONFIGS: Record<Difficulty, DifficultyConfig> = {
   },
 };
 
+/**
+ * 手機版挑選棋盤欄列數用的預留空間 (px)
+ * 格子實際大小由 CSS（shared/styles/_board-fit.scss）依視窗計算，這裡只用來估算放得下幾欄幾列
+ */
+export const CELL_SIZE = {
+  /** 手機版棋盤左右預留空間：頁面邊距 + 木框與棋盤凹槽邊框 */
+  MOBILE_HORIZONTAL_GUTTER: 44,
+  /** 手機版棋盤以外的版面高度：標題列＋四列（難度、狀態、訊息、翻開／插旗）與邊距 */
+  MOBILE_VERTICAL_GUTTER: 264,
+} as const;
+
+/**
+ * 手機專家級棋盤計算參數
+ * paddingVertical 為棋盤以外的版面高度（標題、難度、狀態列、模式切換與間距）
+ */
+const MOBILE_EXPERT_BOARD_CONFIG: Partial<BoardCalculatorConfig> = {
+  cellSize: 34,
+  paddingHorizontal: CELL_SIZE.MOBILE_HORIZONTAL_GUTTER,
+  paddingVertical: CELL_SIZE.MOBILE_VERTICAL_GUTTER,
+};
+
+/**
+ * 手機專家級的下限：和中級（11×11、20 雷）同寬、多一列
+ * 矮或窄的螢幕用 34px 格子算出來的盤面會比中級小，這時改用下限，格子由 board-fit 縮小
+ */
+const MOBILE_EXPERT_MIN_BOARD = { width: 11, height: 12, mineCount: 23 } as const;
+
 // 動態計算最適棋盤配置
 export function calculateOptimalMobileBoard(
   screenWidth: number,
   screenHeight: number
 ): { width: number; height: number; mineCount: number } {
-  // 使用共用的棋盤計算器，配置參數與預設值一致
-  const board = calculateOptimalBoard(screenWidth, screenHeight, DEFAULT_BOARD_CONFIG);
+  const board = calculateOptimalBoard(screenWidth, screenHeight, MOBILE_EXPERT_BOARD_CONFIG);
+
+  const { width, height } = MOBILE_EXPERT_MIN_BOARD;
+  if (board.width * board.height < width * height) {
+    return { ...MOBILE_EXPERT_MIN_BOARD };
+  }
 
   return {
     width: board.width,
@@ -127,10 +158,6 @@ export const GAME_CONSTANTS = {
   MIN_BOARD_SIZE: 5,
   MAX_BOARD_SIZE: 50,
   MIN_MINE_COUNT: 1,
-  CELL_SIZE: 32,
-  FLAG_CHAR: '🚩',
-  MINE_CHAR: '💣',
-  EXPLOSION_CHAR: '💥',
 } as const;
 
 export const CELL_STATES = {

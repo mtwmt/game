@@ -5,7 +5,7 @@
 This is a web application built with **Angular (v20.2)** that serves as a collection of classic games. The project is well-structured, following modern Angular practices, including standalone components and lazy loading for efficient performance.
 
 ### Key Technologies:
-- **Framework**: Angular 20.2
+- **Framework**: Angular 22
 - **Language**: TypeScript
 - **Styling**: SCSS and Tailwind CSS
 - **Architecture**: Standalone Components, Server-Side Rendering (SSR) enabled.
@@ -51,11 +51,9 @@ Standard Angular CLI commands are used for managing the project.
   ```
 
 - **Run Unit Tests:**
-  Executes tests using Karma and Jasmine.
+  Executes tests using Jest (jest-preset-angular).
   ```bash
   npm test
-  # or
-  ng test
   ```
 
 ## Development Conventions

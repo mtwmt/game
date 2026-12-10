@@ -1,0 +1,127 @@
+@use '../shared/styles/board-fit' as *;
+
+// 貪食蛇棋盤材質：深色點陣、琥珀色蛇、朱砂食物
+// 方向鍵是遊戲操作，維持較大的觸控尺寸，不套用全站的 --control-h
+$pad-key-w: 64px;
+$pad-key-h: 52px;
+$pad-gap: 4px;
+
+:host {
+  display: block;
+}
+
+// 每格最大 20px，同時受視窗寬、高限制
+// 滑鼠：狀態列、訊息列、提示列三列；觸控：狀態列、訊息列，加上兩排方向鍵
+.layout {
+  --rows: var(--cols);
+  @include board-fit(3, 20px);
+
+  @media (pointer: coarse) {
+    @include board-fit(2, 20px, calc(2 * #{$pad-key-h} + #{$pad-gap} + var(--frame-gap)));
+  }
+}
+
+.board-well {
+  background: var(--color-led-bg);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-auto-rows: var(--cell);
+  touch-action: none;
+  user-select: none;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+
+  &::before {
+    content: '';
+    width: 70%;
+    height: 70%;
+    background: var(--color-led-dot);
+  }
+}
+
+.dot--body::before {
+  width: 90%;
+  height: 90%;
+  background: var(--color-honey);
+}
+
+.dot--head::before {
+  width: 90%;
+  height: 90%;
+  background: var(--color-honey-hi);
+  box-shadow: inset 0 0 0 1px var(--color-honey-lo);
+}
+
+// 撞毀的蛇頭畫成叉，形狀和方塊食物不同（只靠顏色分不出來）
+.dot--crash::before {
+  width: 100%;
+  height: 100%;
+  background: var(--color-cinnabar-soft);
+  clip-path: polygon(
+    22% 0, 50% 28%, 78% 0, 100% 22%, 72% 50%, 100% 78%,
+    78% 100%, 50% 72%, 22% 100%, 0 78%, 28% 50%, 0 22%
+  );
+}
+
+.dot--food::before {
+  background: var(--color-cinnabar);
+}
+
+// ---------- 方向鍵：倒 T ----------
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, $pad-key-w);
+  grid-template-rows: repeat(2, $pad-key-h);
+  gap: $pad-gap;
+  justify-content: center;
+
+  .pad-key {
+    width: $pad-key-w;
+    height: $pad-key-h;
+    padding: 0;
+    font-size: 22px;
+  }
+}
+
+.pad-key--UP {
+  grid-area: 1 / 2;
+}
+
+.pad-key--LEFT {
+  grid-area: 2 / 1;
+}
+
+.pad-key--DOWN {
+  grid-area: 2 / 2;
+}
+
+.pad-key--RIGHT {
+  grid-area: 2 / 3;
+}
+
+// 依輸入方式切換內容：觸控顯示方向鍵，滑鼠／鍵盤顯示快捷鍵說明
+.only-touch,
+.only-touch-flex {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .only-touch {
+    display: inline;
+  }
+
+  .only-touch-flex {
+    display: grid;
+  }
+
+  .only-mouse {
+    display: none;
+  }
+}

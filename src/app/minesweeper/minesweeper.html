@@ -1,283 +1,155 @@
-<div class="w-full max-w-sm mx-auto flex flex-col">
-  <header class="mb-2 flex flex-col gap-3 items-stretch">
-    <app-game-header title="踩地雷" [gameRules]="gameRules()"></app-game-header>
+<!-- 版面寬度跟隨棋盤：標題列與遊戲框對齊同一欄 -->
+<div
+  class="layout mx-auto flex w-full max-w-[max(24rem,calc(var(--cols)*var(--cell)+36px))] flex-col gap-[var(--stack-gap)]"
+  [class.layout--touch]="isMobile()"
+  [style.--cols]="gameState().width"
+  [style.--rows]="gameState().height"
+>
+  <app-game-header title="踩地雷" [gameRules]="gameRules()" (rulesOpenChange)="onRulesOpenChange($event)"></app-game-header>
 
-    <!-- Game Control Buttons -->
-    <div class="flex gap-2 justify-between">
-      <!-- 手機版模式切換按鈕 -->
-      @if (isMobile()) {
-      <div class="w-1/4">
-        <button
-          class="h-12 w-full rounded-lg border font-bold text-base shadow-lg focus:outline-none focus:ring-3 transition-all flex items-center justify-center gap-2"
-          [ngClass]="
-            gameMode() === 'dig'
-              ? 'bg-lime-700 border-lime-500 text-lime-50 focus:ring-lime-300 hover:bg-lime-600'
-              : 'bg-red-700 border-red-500 text-red-50 focus:ring-red-300 hover:bg-red-600'
-          "
-          (click)="toggleGameMode()"
-        >
-          <span class="text-lg">{{ gameMode() === 'dig' ? '🔨' : '🚩' }}</span>
-          <span class="text-sm">{{ gameMode() === 'dig' ? '挖掘' : '標旗' }}</span>
-        </button>
-      </div>
+  <section class="frame" aria-label="踩地雷">
+    <!-- 難度（原生 radio，支援方向鍵切換） -->
+    <fieldset class="segmented">
+      <legend class="sr-only">難度</legend>
+      @for (difficulty of difficultyOptions; track difficulty) {
+      <label class="segment">
+        <input
+          type="radio"
+          name="minesweeper-difficulty"
+          class="sr-only"
+          [value]="difficulty"
+          [checked]="isCurrentDifficulty(difficulty)"
+          (change)="selectDifficulty(difficulty)"
+        />
+        {{ getDifficultyName(difficulty) }}
+      </label>
       }
-      <!-- 難度選擇下拉選單 -->
-      <div class="relative dropdown-container" [ngClass]="isMobile() ? 'w-1/2' : 'w-2/4'">
-        <button
-          class="h-12 w-full rounded-md bg-lime-700 border border-lime-500 text-lime-50 font-semibold text-sm shadow hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-lime-300 flex items-center justify-between px-3 transition-all"
-          (click)="toggleDropdown()"
-          [class.bg-lime-600]="isDropdownOpen()"
-        >
-          <span>{{ getDifficultyName(gameState().difficulty) }}</span>
-          <span
-            class="text-lime-200 font-bold transition-transform duration-200"
-            [class.rotate-180]="isDropdownOpen()"
-          >
-            ▼
-          </span>
-        </button>
+    </fieldset>
 
-        <!-- 下拉選單 -->
-        @if (isDropdownOpen()) {
-        <div
-          class="absolute top-14 left-0 w-full bg-neutral-800 border border-neutral-600 rounded-md shadow-lg z-50"
-        >
-          <button
-            class="w-full px-3 py-2 text-left text-sm text-white hover:bg-neutral-700"
-            [ngClass]="isCurrentDifficulty(Difficulty.BEGINNER) ? 'bg-lime-700' : ''"
-            (click)="selectDifficulty(Difficulty.BEGINNER)"
-          >
-            {{ getDifficultyName(Difficulty.BEGINNER) }}
-          </button>
-          <div class="border-t border-neutral-600"></div>
-          <button
-            class="w-full px-3 py-2 text-left text-sm text-white hover:bg-neutral-700"
-            [ngClass]="isCurrentDifficulty(Difficulty.INTERMEDIATE) ? 'bg-lime-700' : ''"
-            (click)="selectDifficulty(Difficulty.INTERMEDIATE)"
-          >
-            {{ getDifficultyName(Difficulty.INTERMEDIATE) }}
-          </button>
-          <button
-            class="w-full px-3 py-2 text-left text-sm text-white hover:bg-neutral-700"
-            [ngClass]="isCurrentDifficulty(Difficulty.EXPERT) ? 'bg-lime-700' : ''"
-            (click)="selectDifficulty(Difficulty.EXPERT)"
-          >
-            {{ getDifficultyName(Difficulty.EXPERT) }}
-          </button>
-        </div>
+    <!-- 狀態列：剩餘地雷｜重新開始｜時間 -->
+    <div class="status">
+      <div class="counter" title="剩餘地雷">
+        <app-icon name="mine" class="counter-icon" />
+        <span class="sr-only">剩餘地雷</span>
+        <span>{{ remainingMinesText() }}</span>
+      </div>
+      <button
+        type="button"
+        class="btn btn--secondary btn--icon"
+        [class.restart--lost]="gameState().gameStatus === GameStatus.LOST"
+        [class.restart--won]="gameState().gameStatus === GameStatus.WON"
+        [attr.aria-label]="isGameOver() ? '再玩一次' : '重新開始'"
+        [title]="isGameOver() ? '再玩一次' : '重新開始'"
+        (click)="resetGame()"
+      >
+        <app-icon [name]="statusIcon()" />
+      </button>
+      <div class="counter" title="遊戲時間">
+        <span class="sr-only">遊戲時間</span>
+        <span>{{ formattedTime() }}</span>
+      </div>
+    </div>
+
+    <!-- 訊息列：固定高度，勝負結果在原位顯示，棋盤不移動 -->
+    <div
+      class="message"
+      [class.message--danger]="gameState().gameStatus === GameStatus.LOST"
+      [class.message--success]="gameState().gameStatus === GameStatus.WON"
+      aria-live="polite"
+    >
+      @switch (gameState().gameStatus) {
+      @case (GameStatus.LOST) {
+      <span>踩到地雷了，完成 {{ getProgressPercentage() }}%</span>
+      <span class="message-actions">
+        <button type="button" class="btn btn--primary" (click)="resetGame()">再玩一次</button>
+      </span>
+      }
+      @case (GameStatus.WON) {
+      <span>
+        @if (record()?.isNew) {
+        新紀錄！用時&nbsp;{{ formattedTime() }}
+        } @else if (bestTimeText(); as best) {
+        用時&nbsp;{{ formattedTime() }}，最佳&nbsp;{{ best }}
+        } @else {
+        全部清除！用時&nbsp;{{ formattedTime() }}
         }
-      </div>
+      </span>
+      <span class="message-actions">
+        <button type="button" class="btn btn--primary" (click)="resetGame()">再玩一次</button>
+        <button type="button" class="btn btn--secondary" (click)="setDifficulty(nextDifficulty())">
+          {{ nextDifficultyLabel() }}
+        </button>
+      </span>
+      }
+      @case (GameStatus.PLAYING) {
+      <span>已翻開 {{ getProgressPercentage() }}%</span>
+      }
+      @default {
+      <span>點任一格開始，第一下不會踩到地雷</span>
+      }
+      }
+    </div>
 
-      <!-- 重新開始按鈕 -->
-      @if (gameState().gameStatus === GameStatus.LOST || gameState().gameStatus === GameStatus.WON)
-      {
-      <button
-        class="h-12 w-1/4 rounded-md bg-cyan-700 border border-cyan-500 text-cyan-50 font-semibold text-base shadow hover:bg-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-300"
-        (click)="resetGame()"
-      >
-        重新開始
-      </button>
+    <!-- 棋盤：格子大小依視窗寬高縮放，整個棋盤不用捲動 -->
+    <div class="well board-well" role="region" aria-label="踩地雷棋盤">
+      @if (isBoardReady()) {
+      <div class="board" [appGridNav]="gameState().width" gridCell=".cell" gridExit=".message-actions .btn">
+        @for (row of cellViews(); track $index; let y = $index) {
+        @for (view of row; track $index; let x = $index) {
+        <button
+          type="button"
+          class="cell"
+          [class]="'cell--' + view.state"
+          [class.cell--playable]="view.playable"
+          [attr.data-count]="view.count || null"
+          [attr.aria-label]="view.label"
+          [disabled]="isGameOver()"
+          (click)="onCellClick({ x: x, y: y })"
+          (contextmenu)="onCellRightClick($event, { x: x, y: y })"
+          (keydown.f)="onCellFlagKey({ x: x, y: y })"
+        >
+          @if (view.icon) {
+          <app-icon [name]="view.icon" />
+          } @else if (view.count > 0) {
+          {{ view.count }}
+          }
+        </button>
+        } }
+      </div>
       } @else {
-      <button
-        class="h-12 w-1/4 rounded-md bg-lime-700 border border-lime-500 text-lime-50 font-semibold text-base shadow hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-lime-300"
-        (click)="resetGame()"
-      >
-        新遊戲
-      </button>
+      <div class="board-placeholder" aria-hidden="true"></div>
       }
     </div>
 
-    <!-- Game Statistics -->
-    <div
-      class="flex items-center gap-1 justify-center flex-wrap bg-neutral-900/70 rounded-md p-2 border border-neutral-700"
-    >
-      <div
-        class="border border-red-400 bg-red-400/20 px-2 py-1 text-red-300 font-bold hover:bg-red-400/30 transition"
-      >
-        <div class="text-red-400 text-xs">地雷</div>
-        <div class="text-center text-xs">{{ remainingMines() }}</div>
-      </div>
-
-      <div
-        class="border border-lime-400 bg-lime-400/20 px-2 py-1 text-lime-300 font-bold hover:bg-lime-400/30 transition"
-      >
-        <div class="text-lime-400 text-xs">進度</div>
-        <div class="text-center text-xs">{{ getProgressPercentage() }}%</div>
-      </div>
-
-      <div
-        class="border border-yellow-400 bg-yellow-400/20 px-2 py-1 text-yellow-300 font-bold hover:bg-yellow-400/30 transition"
-      >
-        <div class="text-yellow-400 text-xs">已開</div>
-        <div class="text-center text-xs">{{ gameState().revealedCount }}</div>
-      </div>
-
-      <div
-        class="border border-orange-400 bg-orange-400/20 px-2 py-1 text-orange-300 font-bold hover:bg-orange-400/30 transition"
-      >
-        <div class="text-orange-400 text-xs">旗標</div>
-        <div class="text-center text-xs">{{ gameState().flaggedCount }}</div>
-      </div>
-
-      <!-- Mode Indicator (Mobile Only) -->
-      @if (isMobile()) {
-      <div
-        class="border px-2 py-1 font-bold transition-colors duration-300"
-        [ngClass]="{
-          'border-lime-400 bg-lime-400/20 text-lime-300': gameMode() === 'dig',
-          'border-red-400 bg-red-400/20 text-red-300': gameMode() === 'flag'
-        }"
-      >
-        <div
-          class="text-xs"
-          [ngClass]="{
-            'text-lime-400': gameMode() === 'dig',
-            'text-red-400': gameMode() === 'flag'
-          }"
-        >
-          模式
-        </div>
-        <div class="text-center text-xs">{{ gameMode() === 'dig' ? '🔨' : '🚩' }}</div>
-      </div>
-      }
-
-      <!-- Timeline -->
-      <div class="w-full mt-2 h-2 bg-neutral-700/80 rounded overflow-hidden relative">
-        <div
-          class="h-full bg-gradient-to-r transition-all duration-300"
-          [ngClass]="timelineColorClass()"
-          [style.width.%]="timelinePercentage()"
-        ></div>
-        <span
-          class="absolute inset-0 text-[9px] tracking-wide font-semibold flex items-center justify-center select-none transition-colors duration-300"
-          [ngClass]="timelineTextClass()"
-        >
-          {{ formattedTime() }}
-        </span>
-      </div>
-    </div>
-  </header>
-  <main class="flex justify-center">
-    <!-- Game Board -->
-    <div
-      class="grid gap-[1px] p-2 bg-green-900/40 border border-green-800 touch-none select-none mx-auto"
-      [style.grid-template-columns]="
-        'repeat(' + gameState().width + ', ' + (isMobile() ? '32px' : '20px') + ')'
-      "
-    >
-      @for (y of getYIndices(); track y) { @for (x of getXIndices(); track x) {
-      <button
-        (click)="onCellClick({ x: x, y: y })"
-        (contextmenu)="onCellRightClick($event, { x: x, y: y })"
-        [disabled]="
-          gameState().gameStatus === GameStatus.LOST || gameState().gameStatus === GameStatus.WON
-        "
-        class="font-bold border border-gray-400 transition-all duration-150 hover:scale-105 focus:outline-none focus:ring-1 focus:ring-lime-300"
-        [ngClass]="cellClasses()[y][x]"
-      >
-        {{ cellContents()[y][x] }}
-      </button>
-      } }
-    </div>
-  </main>
-  <!-- Controls Info -->
-  <footer class="mt-4 text-center text-xs text-zinc-400 px-4">
-    <!-- Game Over 失敗統計 -->
-    @if (gameState().gameStatus === GameStatus.LOST) {
-    <div class="mb-4 bg-red-700/20 border border-red-600 rounded-lg p-4">
-      <div class="text-red-400 font-bold text-lg mb-3 flex items-center justify-center gap-2">
-        💥 踩到地雷！
-      </div>
-      <div class="grid grid-cols-3 gap-3 text-center mb-4">
-        <div class="bg-red-600/30 rounded-lg p-2">
-          <div class="text-red-300 text-xs">遊戲時間</div>
-          <div class="text-red-100 font-bold">{{ formattedTime() }}</div>
-        </div>
-        <div class="bg-red-600/30 rounded-lg p-2">
-          <div class="text-red-300 text-xs">已開格子</div>
-          <div class="text-red-100 font-bold">{{ gameState().revealedCount }}</div>
-        </div>
-        <div class="bg-red-600/30 rounded-lg p-2">
-          <div class="text-red-300 text-xs">完成度</div>
-          <div class="text-red-100 font-bold">{{ getProgressPercentage() }}%</div>
-        </div>
-      </div>
-      <div class="text-red-300 text-xs flex justify-center gap-4 mb-3">
-        <span>💥 觸發地雷</span>
-        <span>💣 其他地雷</span>
-        <span>❌ 錯誤標記</span>
-      </div>
-      <button
-        class="w-full bg-red-500 hover:bg-red-400 text-red-50 font-bold py-2 px-4 rounded-lg transition-all"
-        (click)="resetGame()"
-      >
-        重新開始
-      </button>
-    </div>
-    }
-
+    <!-- 操作方式：手機切換翻開／插旗；桌機顯示滑鼠說明 -->
     @if (isMobile()) {
-    <div class="flex justify-center gap-4">
-      <span>🔄 點擊按鈕切換模式</span>
-      <span>👆 點擊格子操作</span>
-    </div>
+    <fieldset class="segmented">
+      <legend class="sr-only">點擊格子時的操作</legend>
+      <label class="segment">
+        <input
+          type="radio"
+          name="minesweeper-mode"
+          class="sr-only"
+          [checked]="gameMode() === 'dig'"
+          (change)="setGameMode('dig')"
+        />
+        <span class="mode-tile" aria-hidden="true"></span>
+        翻開
+      </label>
+      <label class="segment">
+        <input
+          type="radio"
+          name="minesweeper-mode"
+          class="sr-only"
+          [checked]="gameMode() === 'flag'"
+          (change)="setGameMode('flag')"
+        />
+        <app-icon name="flag" class="mode-icon" />
+        插旗
+      </label>
+    </fieldset>
     } @else {
-    <div class="flex justify-center gap-4">
-      <span>👆 左鍵揭開</span>
-      <span>🚩 右鍵標記</span>
-    </div>
+    <p class="hint"><span>左鍵翻開，右鍵插旗</span> <span>方向鍵移動、Enter 翻開、F 插旗</span></p>
     }
-  </footer>
-
-  <!-- Game Won Modal (獲勝) -->
-  <app-modal
-    [isOpen]="gameState().gameStatus === GameStatus.WON"
-    theme="green"
-    [showCloseButton]="false"
-    [closeOnBackdrop]="false"
-    (close)="resetGame()"
-  >
-    <div class="text-3xl mb-4">🎉</div>
-    <h2 class="text-2xl font-bold mb-4 text-green-100">恭喜獲勝！</h2>
-    <div class="bg-green-700/50 rounded-lg p-3 mb-6">
-      <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="bg-green-600/50 rounded-lg p-3">
-          <div class="text-green-200">難度</div>
-          <div class="text-green-100 font-bold text-xl">
-            {{ getDifficultyName(gameState().difficulty) }}
-          </div>
-        </div>
-        <div class="bg-green-600/50 rounded-lg p-3">
-          <div class="text-green-200">時間</div>
-          <div class="text-green-100 font-bold text-xl">{{ formattedTime() }}</div>
-        </div>
-        <div class="bg-green-600/50 rounded-lg p-3">
-          <div class="text-green-200">效率</div>
-          <div class="text-green-100 font-bold text-xl">{{ getProgressPercentage() }}%</div>
-        </div>
-      </div>
-    </div>
-    <div class="flex gap-2">
-      <button
-        class="bg-green-500 hover:bg-green-400 text-green-900 font-bold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg flex-1"
-        (click)="resetGame()"
-      >
-        再玩一次
-      </button>
-      <button
-        class="bg-lime-500 hover:bg-lime-400 text-lime-900 font-bold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg flex-1"
-        (click)="
-          setDifficulty(
-            gameState().difficulty === Difficulty.BEGINNER
-              ? Difficulty.INTERMEDIATE
-              : gameState().difficulty === Difficulty.INTERMEDIATE
-              ? Difficulty.EXPERT
-              : Difficulty.BEGINNER
-          )
-        "
-      >
-        {{ gameState().difficulty === Difficulty.EXPERT ? '回到初級' : '提升難度' }}
-      </button>
-    </div>
-  </app-modal>
+  </section>
 </div>
