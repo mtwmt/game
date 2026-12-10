@@ -1,12 +1,10 @@
-// 得子題候選數量估計（A4）：整個 CCPD 解析 + 棋譜篩選，不跑解題器
+// 得子題候選數量估計：整個 CCPD 解析 + 棋譜篩選，不跑解題器
 //   node scripts/endgame/tactic-count.mjs
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { loadModule, pgnFiles } from './ccpd-scan.mjs';
+import { loadModule, pgnFiles, DATASET as CCPD, WORK_DIR } from './ccpd-scan.mjs';
 
-const root = new URL('../../', import.meta.url);
-const DATASET = fileURLToPath(new URL('docs/ui-review/r-1210/ccpd/Dataset/', root));
-const OUT = fileURLToPath(new URL('docs/ui-review/r-1210/tac-data/candidates.jsonl', root));
+const DATASET = `${CCPD}Dataset/`;
+const OUT = `${WORK_DIR}candidates.jsonl`;
 
 const parser = await loadModule('src/app/chinese-chess/endgame/ccpd-parser.ts');
 const mine = await loadModule('src/app/chinese-chess/endgame/tactic-mine.ts');

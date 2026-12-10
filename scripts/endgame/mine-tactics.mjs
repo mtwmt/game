@@ -5,17 +5,17 @@
 //   2) node scripts/endgame/mine-tactics.mjs --build    從 verified.jsonl 挑 24～30 題，寫出 tactic-puzzles.ts
 //   3) npm test    tactic-puzzles.spec.ts 會重新解每一題，答案樹必須和題庫一字不差
 //
-// 得子的定義見 tactic-solver.ts 檔頭與 docs/ui-review/r-1210/reports/tac-data.md 的 A2。
+// 得子的定義見 tactic-solver.ts 檔頭與 src/app/chinese-chess/endgame/README.md 的「得子」一節。
 // 驗證項目：先走方沒被將軍且擺法合理（setupProblems）；N 步內沒有殺法；
 //   每條解法走完之後對方沒有 1 到 2 步殺；第一步正解最多 2 個；
 //   gain 是最差那條解法裡玩家吃到的最大一顆子，必須是車、馬、炮；--build 再要求淨賺 ≥ 該子分值 - 1（名副其實）。
 import { readFileSync, writeFileSync, appendFileSync, existsSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadModule } from './ccpd-scan.mjs';
+import { loadModule, WORK_DIR } from './ccpd-scan.mjs';
 
 const root = new URL('../../', import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
-const DIR = path('docs/ui-review/r-1210/tac-data/');
+const DIR = WORK_DIR;
 const CANDIDATES = DIR + 'candidates.jsonl';
 const VERIFIED = DIR + 'verified.jsonl';
 const OUTPUT = path('src/app/chinese-chess/endgame/tactic-puzzles.ts');
