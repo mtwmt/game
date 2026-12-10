@@ -20,6 +20,8 @@ export interface SeoConfig {
   path: string;
   /** website：首頁；game：遊戲頁（結構化資料用 VideoGame） */
   type: 'website' | 'game';
+  /** 分頁標題整串自訂；沒給就是「title | 網站名」（首頁的 title 就是網站名，不能再接一次） */
+  documentTitle?: string;
 }
 
 const JSON_LD_ID = 'seo-structured-data';
@@ -43,7 +45,7 @@ export class SeoService {
 
   updateSeoTags(config: SeoConfig): void {
     const url = SeoService.pageUrl(config.path);
-    this.title.setTitle(`${config.title} | ${SITE.titleSuffix}`);
+    this.title.setTitle(config.documentTitle ?? `${config.title} | ${SITE.titleSuffix}`);
 
     this.meta.updateTag({ name: 'description', content: config.description });
     if (config.keywords) {
