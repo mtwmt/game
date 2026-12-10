@@ -40,7 +40,7 @@ describe('Home', () => {
     expect(host.querySelector('app-game-header a[href*="github.com"]')).toBeNull();
     expect(host.querySelector('app-game-header a.sponsor-btn')?.getAttribute('href')).toBe(SPONSOR_LINK.href);
     expect(host.querySelector('app-game-header a[aria-label="首頁"]')).toBeNull();
-    const card = host.querySelector<HTMLAnchorElement>('app-sponsor a.sponsor-link');
+    const card = host.querySelector<HTMLAnchorElement>('app-sponsor a.coffee-card');
     expect(card?.getAttribute('href')).toBe(SPONSOR_LINK.href);
 
     fixture.destroy();

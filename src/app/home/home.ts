@@ -70,6 +70,7 @@ export class Home implements OnInit {
   ngOnInit() {
     this.seoService.updateSeoTags({
       title: '線上小遊戲中心',
+      documentTitle: '線上小遊戲中心 - 免費經典遊戲合集 | 貪食蛇、寵物連連看、中國象棋、踩地雷',
       description: '免費線上小遊戲平台,提供貪食蛇、寵物連連看、中國象棋、踩地雷等經典遊戲。支援電腦手機跨平台遊玩,無需下載即可開始。挑戰你的反應力、邏輯思維和策略規劃能力！',
       keywords: '線上遊戲,免費遊戲,小遊戲,貪食蛇,寵物連連看,中國象棋,踩地雷,益智遊戲,休閒遊戲,網頁遊戲,HTML5遊戲',
       type: 'website',

@@ -1,17 +1,17 @@
-<!-- 贊助：與 sop 專案相同，連到綠界隨喜贊助（網址在 sponsor-link.ts） -->
-<aside class="sponsor" aria-label="隨喜贊助">
+<!-- 贊助：與 sop 專案相同，連到綠界隨喜贊助（網址在 coffee-card.ts） -->
+<aside class="coffee" aria-label="隨喜贊助">
   <a
-    class="sponsor-link"
+    class="coffee-card"
     [attr.href]="link.href"
     [attr.target]="link.target"
     [attr.rel]="link.rel"
     [attr.aria-label]="link.label"
   >
     <!-- 杯子圖形取自 sop 專案的 donate.svg，收在共用圖示 cup；熱氣顏色用 --icon-accent -->
-    <app-icon name="cup" class="sponsor-cup" />
-    <span class="sponsor-text">
-      <span class="sponsor-title">{{ link.title }}</span>
-      <span class="sponsor-sub">隨喜贊助</span>
+    <app-icon name="cup" class="coffee-cup" />
+    <span class="coffee-text">
+      <span class="coffee-title">{{ link.title }}</span>
+      <span class="coffee-sub">隨喜贊助</span>
     </span>
   </a>
 </aside>

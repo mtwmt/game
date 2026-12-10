@@ -5,11 +5,12 @@
 }
 
 // 贊助：版面與 sop 專案相同（216px 寬、杯子＋兩行字），外觀改成砂色凸起按鈕
-.sponsor {
+// class 用 coffee-*，不用 sponsor-*：擋廣告的通用規則會藏 .sponsor-link、.sponsor-text，裝了擋廣告的人整張卡都看不到
+.coffee {
   text-align: center;
 }
 
-.sponsor-link {
+.coffee-card {
   display: inline-flex;
   align-items: center;
   gap: 14px;
@@ -38,7 +39,7 @@
 
 // 杯子：共用圖示 cup（16×16 方框，杯子寬 14、高 16，水平置中）
 // 方框放大成 40×40、左右各收 2px：杯子畫成 35×40，在 36px 寬的位置裡和原本 36×40 的 SVG 一模一樣
-.sponsor-cup {
+.coffee-cup {
   width: 40px;
   height: 40px;
   margin-inline: -2px;
@@ -46,19 +47,19 @@
   --icon-accent: var(--color-honey-lo);
 }
 
-.sponsor-text {
+.coffee-text {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.sponsor-title {
+.coffee-title {
   font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
 }
 
-.sponsor-sub {
+.coffee-sub {
   font-size: 13px;
   line-height: 1.2;
   color: var(--color-disabled-ink);

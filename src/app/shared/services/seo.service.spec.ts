@@ -32,6 +32,13 @@ describe('SeoService', () => {
     expect(doc.title).toBe(`中國象棋 | ${SITE.titleSuffix}`);
   });
 
+  it('首頁用自訂的分頁標題，不會出現兩次網站名', () => {
+    seo.updateSeoTags({ title: SITE.name, documentTitle: '線上小遊戲中心 - 免費經典遊戲合集 | 貪食蛇', description: '說明', path: '', type: 'website' });
+
+    expect(doc.title).toBe('線上小遊戲中心 - 免費經典遊戲合集 | 貪食蛇');
+    expect(doc.title.split(SITE.name)).toHaveLength(2);
+  });
+
   it('分享預覽圖指向 public/og-image.png，帶尺寸與替代文字；不放不屬於本站的 Twitter 帳號', () => {
     seo.updateSeoTags({ title: '首頁', description: '說明', path: '', type: 'website' });
 
