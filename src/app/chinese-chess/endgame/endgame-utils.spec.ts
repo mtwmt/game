@@ -182,6 +182,17 @@ describe('殘局進度讀寫', () => {
     expect(loadEndgameProgress()).toEqual({ solved: [], current: 'puzzle-2' });
   });
 
+  it('種類與各種類目前題讀得回來；認不得的種類、非字串的 id 丟掉', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ solved: [], current: 'a', kind: 'basic', kindCurrent: { basic: 'basic-2', nope: 'x', kill: 3 } })
+    );
+    expect(loadEndgameProgress()).toEqual({ solved: [], current: 'a', kind: 'basic', kindCurrent: { basic: 'basic-2' } });
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ solved: [], current: 'a', kind: 'nope', kindCurrent: 'x' }));
+    expect(loadEndgameProgress()).toEqual({ solved: [], current: 'a' });
+  });
+
   it('沒有 localStorage（預先渲染）時讀寫都不丟例外', () => {
     const storage = jest
       .spyOn(window, 'localStorage', 'get')

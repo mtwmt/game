@@ -1,5 +1,21 @@
 import { ChessPiece, PieceType, PlayerColor, Position } from '../chinese-chess-piece.interface';
 
+import { EndgameKind } from './endgame.interface';
+
+/** 種類與畫面上的名稱，順序就是題目清單裡的順序 */
+export const ENDGAME_KINDS: readonly { value: EndgameKind; label: string }[] = [
+  { value: 'kill', label: '殺局' },
+  { value: 'basic', label: '少子殺局' },
+];
+
+export function endgameKindLabel(kind: EndgameKind): string {
+  return ENDGAME_KINDS.find((k) => k.value === kind)!.label;
+}
+
+function isEndgameKind(value: unknown): value is EndgameKind {
+  return ENDGAME_KINDS.some((k) => k.value === value);
+}
+
 const BOARD_WIDTH = 9;
 const BOARD_HEIGHT = 10;
 const FILE_LETTERS = 'abcdefghi';
@@ -135,8 +151,12 @@ export function nextMoves(lines: readonly string[], played: readonly string[]): 
 export interface EndgameProgress {
   /** 已過關的題目 id */
   solved: string[];
-  /** 上次停在哪一題 */
+  /** 殺局上次停在哪一題（舊版進度只有 solved 與這一欄） */
   current: string | null;
+  /** 上次停在哪個種類；舊版進度沒有，當作殺局 */
+  kind?: EndgameKind;
+  /** 殺局以外各種類上次停在哪一題 */
+  kindCurrent?: Partial<Record<EndgameKind, string>>;
 }
 
 /** 讀取殘局進度；沒有 localStorage（預先渲染、無痕模式）時回傳空進度 */
@@ -144,11 +164,18 @@ export function loadEndgameProgress(): EndgameProgress {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
     if (parsed && typeof parsed === 'object') {
-      const { solved, current } = parsed as Partial<EndgameProgress>;
-      return {
+      const { solved, current, kind, kindCurrent } = parsed as Partial<EndgameProgress>;
+      const progress: EndgameProgress = {
         solved: Array.isArray(solved) ? solved.filter((id) => typeof id === 'string') : [],
         current: typeof current === 'string' ? current : null,
       };
+      if (isEndgameKind(kind)) progress.kind = kind;
+      if (kindCurrent && typeof kindCurrent === 'object') {
+        progress.kindCurrent = Object.fromEntries(
+          Object.entries(kindCurrent).filter(([key, id]) => isEndgameKind(key) && typeof id === 'string')
+        );
+      }
+      return progress;
     }
   } catch {
     // 讀不到就從頭開始

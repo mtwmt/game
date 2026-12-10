@@ -245,13 +245,16 @@
   <!-- 殘局題目清單 -->
   <app-endgame-puzzle-list
     [isOpen]="isPuzzleListOpen()"
+    [kinds]="kindOptions()"
+    [activeKind]="browseKind()"
     [filters]="themeFilters()"
-    [activeFilter]="themeFilter()"
+    [activeFilter]="browseFilter()"
     [groups]="puzzleGroups()"
-    [solvedCount]="filteredSolvedCount()"
-    [totalCount]="filteredTotalCount()"
+    [solvedCount]="browseSolvedCount()"
+    [totalCount]="browseTotalCount()"
     [returnFocus]="puzzleBtnEl()"
-    (filterChange)="selectThemeFilter($event)"
+    (kindChange)="browseToKind($event)"
+    (filterChange)="browseToFilter($event)"
     (choose)="choosePuzzle($event)"
     (close)="closePuzzleList()"
   />
