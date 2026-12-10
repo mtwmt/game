@@ -188,8 +188,7 @@ export class Minesweeper implements OnInit, OnDestroy {
       description: '經典踩地雷遊戲線上玩！點擊格子避開隱藏的地雷,數字提示周圍地雷數量。支援多種難度,考驗你的邏輯推理和運氣。免費暢玩,支援手機電腦！',
       keywords: '踩地雷,踩地雷遊戲,掃雷,Minesweeper,益智遊戲,邏輯遊戲,經典遊戲,免費遊戲',
       type: 'game',
-      url: 'https://mtwmt.com/game/minesweeper',
-      canonical: 'https://mtwmt.com/game/minesweeper',
+      path: 'minesweeper/',
     });
 
     // 設置設備類型和螢幕尺寸到service
