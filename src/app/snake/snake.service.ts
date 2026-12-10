@@ -1,7 +1,7 @@
 import { Injectable, signal, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { GameState, GameStatus, Direction } from './snake.interface';
-import { GAME_CONFIG, INITIAL_POSITIONS, INITIAL_DIRECTION } from './utils/snake-config';
+import { GAME_CONFIG, INITIAL_POSITIONS, INITIAL_DIRECTION, getGameSpeed } from './utils/snake-config';
 import { SnakeValidation } from './utils/snake-validation';
 import { SnakeLogic } from './utils/snake-logic';
 
@@ -30,11 +30,15 @@ export class SnakeService {
   // 遊戲循環計時器
   private gameTimer: number | null = null;
 
+  /** 還沒走的轉向，每一步取一個；同一步內連按兩個方向會分兩步走 */
+  private directionQueue: Direction[] = [];
+
   /**
    * 初始化遊戲
    */
   initializeGame(): void {
     this.stopTimer();
+    this.directionQueue = [];
     const newState: GameState = {
       ...initialGameState,
       snake: [{ ...INITIAL_POSITIONS.snake }],
@@ -75,6 +79,8 @@ export class SnakeService {
     }));
 
     this.stopTimer();
+    // 繼續時玩家早忘了暫停前按過什麼，暫停中又無法改，所以丟掉
+    this.directionQueue = [];
   }
 
   /**
@@ -125,15 +131,16 @@ export class SnakeService {
       return;
     }
 
-    // 檢查方向是否有效（不能反向）
-    if (!SnakeValidation.isValidDirection(currentState.direction, newDirection)) {
+    // 和「蛇到時候正在走的方向」比較：排隊中的最後一個，沒有就是目前走的方向
+    const previous = this.directionQueue[this.directionQueue.length - 1] ?? currentState.direction;
+    // 相同方向（按住不放的重複觸發）不佔位置；反向不接受
+    if (newDirection === previous || !SnakeValidation.isValidDirection(previous, newDirection)) {
       return;
     }
 
-    this.gameState.update(state => ({
-      ...state,
-      direction: newDirection,
-    }));
+    if (this.directionQueue.length < GAME_CONFIG.directionQueueSize) {
+      this.directionQueue.push(newDirection);
+    }
   }
 
   /**
@@ -147,9 +154,10 @@ export class SnakeService {
     }
 
     // 執行移動
+    const direction = this.directionQueue.shift() ?? currentState.direction;
     const moveResult = SnakeLogic.executeMove(
       currentState.snake,
-      currentState.direction,
+      direction,
       currentState.food,
       currentState.boardSize
     );
@@ -167,6 +175,7 @@ export class SnakeService {
     // 更新蛇的位置
     const updates: Partial<GameState> = {
       snake: moveResult.newSnake,
+      direction,
     };
 
     // 如果吃到食物
@@ -182,6 +191,11 @@ export class SnakeService {
       ...state,
       ...updates,
     }));
+
+    // 速度變了就用新的間隔重設計時器
+    if (updates.score !== undefined && getGameSpeed(updates.score) !== getGameSpeed(currentState.score)) {
+      this.startTimer();
+    }
   }
 
   /**
@@ -195,7 +209,7 @@ export class SnakeService {
     this.stopTimer();
     this.gameTimer = window.setInterval(() => {
       this.moveSnake();
-    }, GAME_CONFIG.gameSpeed);
+    }, getGameSpeed(this.gameState().score));
   }
 
   /**

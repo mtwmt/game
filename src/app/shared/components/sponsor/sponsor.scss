@@ -1,0 +1,65 @@
+@use '../../styles/bevel' as *;
+
+:host {
+  display: block;
+}
+
+// 贊助：版面與 sop 專案相同（216px 寬、杯子＋兩行字），外觀改成砂色凸起按鈕
+.sponsor {
+  text-align: center;
+}
+
+.sponsor-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  width: min(216px, 100%);
+  padding: 14px 18px;
+  @include sand-raised;
+  color: var(--color-ink);
+  text-align: left;
+  text-decoration: none;
+  @include focus-ring(var(--color-honey), 3px);
+  // Tab 捲到這裡時多留一點，焦點框（距 3px、寬 2px）才不會被視窗邊緣切掉
+  scroll-margin: 8px;
+
+  &:hover {
+    background: var(--color-sand-hover);
+  }
+
+  &:active {
+    @include sand-sunken;
+
+    > * {
+      translate: 1px 1px;
+    }
+  }
+}
+
+// 杯子：共用圖示 cup（16×16 方框，杯子寬 14、高 16，水平置中）
+// 方框放大成 40×40、左右各收 2px：杯子畫成 35×40，在 36px 寬的位置裡和原本 36×40 的 SVG 一模一樣
+.sponsor-cup {
+  width: 40px;
+  height: 40px;
+  margin-inline: -2px;
+  // 熱氣用蜂蜜色，跟分數、主按鈕的強調色一致
+  --icon-accent: var(--color-honey-lo);
+}
+
+.sponsor-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sponsor-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sponsor-sub {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--color-disabled-ink);
+}

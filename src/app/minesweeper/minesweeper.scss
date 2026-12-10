@@ -1,0 +1,141 @@
+// 踩地雷棋盤材質：砂色凸起方塊、紙面翻開格
+// 外框、按鈕、計數器、訊息列使用全站共用元件（src/styles.scss）
+@use '../shared/styles/bevel' as *;
+@use '../shared/styles/board-fit' as *;
+
+:host {
+  display: block;
+}
+
+// 格子大小：同時受視窗寬、高限制；木框內四列（難度、狀態、訊息、操作提示或翻開／插旗）
+// 滑鼠操作最大 28px；觸控裝置最大 44px（觸控建議尺寸）
+.layout {
+  @include board-fit(4, 28px);
+}
+
+.layout--touch {
+  @include board-fit(4, 44px);
+}
+
+.counter-icon {
+  font-size: 18px;
+}
+
+.restart--lost {
+  color: var(--color-cinnabar);
+}
+
+.restart--won {
+  color: var(--color-moss);
+}
+
+// ---------- 棋盤 ----------
+
+.board-well {
+  background: var(--color-grid);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-auto-rows: var(--cell);
+  width: max-content;
+  touch-action: none;
+  user-select: none;
+}
+
+.board-placeholder {
+  width: calc(var(--cols) * var(--cell));
+  height: calc(var(--rows) * var(--cell));
+  max-width: 100%;
+  background: var(--color-sand);
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--cell) * 0.6);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-ink);
+  @include focus-ring(var(--color-ink), -3px);
+
+  &:focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  app-icon {
+    font-size: calc(var(--cell) * 0.62);
+  }
+}
+
+.cell--hidden,
+.cell--flag {
+  @include sand-raised;
+}
+
+.cell--playable {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sand-hover);
+  }
+
+  &:active {
+    @include sand-sunken;
+    background: var(--color-paper);
+  }
+}
+
+.cell--open,
+.cell--mine,
+.cell--wrong,
+.cell--boom {
+  background: var(--color-paper);
+  box-shadow: inset -1px -1px 0 var(--color-grid);
+}
+
+.cell--boom {
+  background: var(--color-cinnabar);
+}
+
+// 已翻開的數字可以點（旗子插滿時翻開周圍）
+.cell--open[data-count]:not(:disabled) {
+  cursor: pointer;
+}
+
+// 數字 1～8 各自一色，一眼辨識（全部為粗體大字，≥3:1）
+$count-colors: (
+  1: #1f5fae,
+  2: var(--color-moss),
+  3: #c0392b,
+  4: #6a3fb5,
+  5: #a4580f,
+  6: #0f7272,
+  7: var(--color-ink),
+  8: #7a6e5d,
+);
+
+@each $count, $color in $count-colors {
+  .cell[data-count='#{$count}'] {
+    color: $color;
+  }
+}
+
+// ---------- 操作方式 ----------
+
+.mode-icon {
+  font-size: 20px;
+}
+
+// 「翻開」圖示：一塊小凸起方塊
+.mode-tile {
+  @include sand-raised(2px);
+  width: 18px;
+  height: 18px;
+}

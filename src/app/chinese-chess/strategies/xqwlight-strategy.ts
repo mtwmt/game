@@ -12,6 +12,7 @@ import {
   evaluatePawnAdvancement,
   evaluateMobility,
 } from '../utils/chinese-chess-config';
+import { debugLog } from '../utils/debug-log';
 
 interface MoveScore {
   move: { from: Position; to: Position };
@@ -28,6 +29,12 @@ export class XQWLightStrategy extends BaseAIStrategy {
   private searchDepth = XQWLIGHT_CONFIG.DEPTHS.medium;
   private startTime = 0;
   private nodeCount = 0;
+  /** 這次搜尋電腦執哪一方（searchRoot 開始時設定） */
+  private aiColor: PlayerColor = PlayerColor.BLACK;
+
+  private opponentColor(): PlayerColor {
+    return this.aiColor === PlayerColor.BLACK ? PlayerColor.RED : PlayerColor.BLACK;
+  }
 
   // 殺手移動表和歷史表
   private killerMoves: Map<number, Array<{ from: Position; to: Position }>> = new Map();
@@ -38,7 +45,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
   }
 
   async makeMove(gameState: GameState): Promise<AIStrategyResult | null> {
-    console.log(`🔥 使用 XQWLight 專業引擎 (深度${this.searchDepth})...`);
+    debugLog(`使用 XQWLight 專業引擎 (深度${this.searchDepth})...`);
     this.startTime = Date.now();
     this.nodeCount = 0;
 
@@ -47,11 +54,11 @@ export class XQWLightStrategy extends BaseAIStrategy {
       const elapsed = Date.now() - this.startTime;
 
       if (result) {
-        console.log(
-          `🏆 XQWLight 分析完成: ${elapsed}ms, 搜索${this.nodeCount}個節點, 評分=${result.score}`
+        debugLog(
+          `XQWLight 分析完成: ${elapsed}ms, 搜索${this.nodeCount}個節點, 評分=${result.score}`
         );
-        console.log(
-          `🎯 選擇移動: (${result.move.from.x},${result.move.from.y}) -> (${result.move.to.x},${result.move.to.y})`
+        debugLog(
+          `選擇移動: (${result.move.from.x},${result.move.from.y}) -> (${result.move.to.x},${result.move.to.y})`
         );
 
         return {
@@ -63,7 +70,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
       }
 
       // 如果搜尋失敗，使用簡單策略
-      console.warn('⚠️ XQWLight 搜索失敗，使用簡單策略');
+      console.warn('XQWLight 搜索失敗，使用簡單策略');
       const fallbackMove = this.getFallbackMove(gameState);
       if (fallbackMove) {
         return {
@@ -76,18 +83,18 @@ export class XQWLightStrategy extends BaseAIStrategy {
 
       return null;
     } catch (error) {
-      console.error('❌ XQWLight 策略執行失敗:', error);
+      console.error('XQWLight 策略執行失敗:', error);
       return null;
     }
   }
 
   getThinkingDescription(): string {
-    return `🔥 XQWLight 專業引擎正在深度分析 (${this.searchDepth}層)...`;
+    return `XQWLight 專業引擎正在深度分析 (${this.searchDepth}層)...`;
   }
 
   setDifficulty(difficulty: 'easy' | 'medium' | 'hard'): void {
     this.searchDepth = XQWLIGHT_CONFIG.DEPTHS[difficulty];
-    console.log(`🔥 XQWLight 引擎難度設置: ${difficulty} (深度=${this.searchDepth})`);
+    debugLog(`XQWLight 引擎難度設置: ${difficulty} (深度=${this.searchDepth})`);
   }
 
   // ==========================================
@@ -95,7 +102,9 @@ export class XQWLightStrategy extends BaseAIStrategy {
   // ==========================================
 
   private searchRoot(gameState: GameState, depth: number): MoveScore | null {
-    const aiColor = PlayerColor.BLACK; // AI 總是黑方
+    // 電腦下輪到的那一方（玩家執黑時電腦執紅）；搜尋與評分都以這一方為正
+    this.aiColor = gameState.currentPlayer;
+    const aiColor = this.aiColor;
     const moves = this.generateAllMoves(gameState, aiColor);
     if (moves.length === 0) return null;
 
@@ -123,7 +132,8 @@ export class XQWLightStrategy extends BaseAIStrategy {
         continue;
       }
 
-      const score = -this.alphaBetaSearch(
+      // alphaBetaSearch 回傳的已是電腦這一方的分數，不能再取負號（取負號會挑最差的一步）
+      const score = this.alphaBetaSearch(
         newState,
         depth - 1,
         -XQWLIGHT_CONFIG.INFINITY,
@@ -159,7 +169,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
       return this.evaluatePosition(gameState);
     }
 
-    const currentColor = isMaximizing ? PlayerColor.BLACK : PlayerColor.RED;
+    const currentColor = isMaximizing ? this.aiColor : this.opponentColor();
     const moves = this.generateAllMoves(gameState, currentColor);
 
     // 無移動可走 - 檢查是否將死
@@ -263,7 +273,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
         }
 
         // 機動性評估 (XQWLight 風格)
-        const moveCount = PieceMovesManager.getPieceMoves(piece, gameState.board, false).length;
+        const moveCount = PieceMovesManager.getPieceMoves(piece, gameState.board).length;
         pieceScore += evaluateMobility(piece.type, moveCount);
 
         if (piece.color === PlayerColor.BLACK) {
@@ -287,7 +297,8 @@ export class XQWLightStrategy extends BaseAIStrategy {
       score += XQWLIGHT_CONFIG.CHECK_BONUS;
     }
 
-    return score;
+    // 以上都以黑方為正；電腦執紅時反過來
+    return this.aiColor === PlayerColor.BLACK ? score : -score;
   }
 
   // ==========================================
@@ -370,7 +381,7 @@ export class XQWLightStrategy extends BaseAIStrategy {
   }
 
   private getFallbackMove(gameState: GameState): { from: Position; to: Position } | null {
-    return ChessValidation.getRandomLegalMove(gameState, PlayerColor.BLACK);
+    return ChessValidation.getRandomLegalMove(gameState, gameState.currentPlayer);
   }
 
   private recordKillerMove(depth: number, move: { from: Position; to: Position }): void {

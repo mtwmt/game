@@ -1,529 +1,262 @@
-<div class="w-full max-w-sm mx-auto flex flex-col">
-  <header class="mb-2 flex flex-col gap-3 items-stretch">
-    <app-game-header title="中國象棋" [gameRules]="gameRules"></app-game-header>
+<!-- 版面寬度跟隨棋盤：標題列與遊戲框對齊同一欄 -->
+<div class="layout mx-auto flex w-full max-w-[max(24rem,calc(var(--cols)*var(--cell)+36px))] flex-col gap-[var(--stack-gap)]">
+  <app-game-header title="中國象棋" [gameRules]="gameRules"></app-game-header>
 
-    <!-- Game Control Buttons -->
-    <div class="flex gap-2 justify-between">
-      <!-- 模式/難度選擇按鈕（下拉選單） -->
-      <div class="relative w-2/4 dropdown-container">
-        <button
-          class="h-12 w-full rounded-md bg-lime-700 border border-lime-500 text-lime-50 font-semibold text-sm shadow hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-lime-300 drop-shadow-[0_0_5px_#22d3ee] flex items-center justify-between px-3 transition-all hover:shadow-lg"
-          (click)="toggleDropdown()"
-          [class.bg-lime-600]="isDropdownOpen()"
-        >
-          <span>{{ getCurrentModeText() }}</span>
-          <div class="flex items-center gap-1">
-            <!-- <span class="text-xs text-lime-300">切換</span> -->
-            <span
-              class="text-lime-200 font-bold transition-transform duration-200"
-              [class.rotate-180]="isDropdownOpen()"
-            >
-              ▼
-            </span>
-          </div>
-        </button>
-
-        <!-- 下拉選單 -->
-        @if (isDropdownOpen()) {
-        <div
-          class="absolute top-14 left-0 w-full bg-neutral-800 border border-neutral-600 rounded-md shadow-lg z-50"
-        >
-          <button
-            class="w-full px-3 py-2 text-left text-sm text-white hover:bg-neutral-700 flex items-center gap-2"
-            [ngClass]="!isVsAI() ? 'bg-lime-700' : ''"
-            (click)="selectMode('pvp')"
-          >
-            👥 雙人模式
-          </button>
-          <div class="border-t border-neutral-600"></div>
-          <button
-            class="w-full px-3 py-2 text-left text-sm text-white hover:bg-neutral-700 flex items-center gap-2"
-            [ngClass]="isVsAI() && aiDifficulty() === 'easy' ? 'bg-lime-700' : ''"
-            (click)="selectMode('easy')"
-          >
-            🤖 簡單AI
-          </button>
-          <button
-            class="w-full px-3 py-2 text-left text-sm text-white hover:bg-neutral-700 flex items-center gap-2"
-            [ngClass]="isVsAI() && aiDifficulty() === 'medium' ? 'bg-lime-700' : ''"
-            (click)="selectMode('medium')"
-          >
-            🤖 中等AI
-          </button>
-          <button
-            class="w-full px-3 py-2 text-left text-sm text-white hover:bg-neutral-700 flex items-center gap-2"
-            [ngClass]="isVsAI() && aiDifficulty() === 'hard' ? 'bg-lime-700' : ''"
-            (click)="selectMode('hard')"
-          >
-            🤖 困難AI
-          </button>
-        </div>
+  <section class="frame" aria-label="中國象棋">
+    <!-- 操作列：玩法（原生 radio，支援方向鍵切換）｜對局：悔棋、棋譜、重新開始；殘局：上一題、選題、下一題 -->
+    <div class="controls">
+      <fieldset class="segmented">
+        <legend class="sr-only">玩法</legend>
+        @for (option of modes; track option.value) {
+        <label class="segment">
+          <input
+            type="radio"
+            name="chess-mode"
+            class="sr-only"
+            [value]="option.value"
+            [checked]="mode() === option.value"
+            (change)="selectMode(option.value)"
+          />
+          {{ option.label }}
+        </label>
         }
-      </div>
-
-      <!-- 重新開始按鈕 -->
-      <button
-        class="h-12 w-1/4 rounded-md bg-cyan-700 border border-cyan-500 text-cyan-50 font-semibold text-base shadow hover:bg-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-300"
-        (click)="resetGame()"
-      >
-        重新開始
-      </button>
-    </div>
-
-    <!-- Game Statistics -->
-    <div class="flex flex-col gap-2">
-      <div
-        class="flex items-center justify-center gap-1 flex-wrap bg-white/10 rounded-md p-2 border border-white/20"
-      >
-        <div
-          class="border border-lime-400 bg-lime-400/20 px-2 py-1 text-lime-300 font-bold hover:bg-lime-400/30 transition"
-        >
-          <div class="text-lime-400 text-xs">當前對戰</div>
-          <div class="text-center text-xs">{{ isVsAI() ? '🤖' : '👥' }}</div>
-        </div>
-        <div
-          class="border px-2 py-1 font-bold"
-          [ngClass]="
-            currentPlayer() === PlayerColor.RED
-              ? 'bg-red-500/20 border-red-400 text-red-300'
-              : 'bg-neutral-800/20 border-neutral-400 text-neutral-300'
-          "
-        >
-          <div class="text-xs">當前回合</div>
-          <div class="text-center text-xs">
-            @if (isVsAI() && currentPlayer() === PlayerColor.BLACK) {
-            <span>🤖</span>
-            }{{ currentPlayerDisplay() }}
-          </div>
-        </div>
-
-        <!-- 最後一步棋記錄 -->
-        <!-- @if (moveHistory().length > 0) { -->
-        <div class="border border-amber-400 bg-amber-400/20 px-2 py-1 text-amber-300 font-bold">
-          <div class="text-amber-400 text-xs">最後一步</div>
-          <div class="text-center text-xs">
-            @if (moveHistory().length > 0) {
-            {{ moveHistory()[moveHistory().length - 1] }}
-            } @else { ？？ }
-          </div>
-        </div>
-        <!-- } -->
-
-        <!-- 當前難度狀態 -->
-        <div
-          class="border border-green-400 bg-green-400/20 px-2 py-1 text-green-300 font-bold text-center"
-        >
-          <div class="text-green-400 text-xs">目前難度</div>
-          <div class="text-center text-xs">
-            {{ getAIDifficultyText() }}
-          </div>
-        </div>
-
-        <!-- 棋譜記錄按鈕 -->
-        <!-- @if (moveHistory().length > 0) { -->
+      </fieldset>
+      <span class="control-actions">
+        @if (mode() === 'endgame') {
         <button
+          type="button"
+          class="btn btn--secondary btn--icon"
+          aria-label="上一題"
+          title="上一題"
+          [disabled]="!hasPrevPuzzle()"
+          (click)="prevPuzzle()"
+        >
+          <app-icon name="arrow-left" />
+        </button>
+        <button
+          #puzzleBtn
+          type="button"
+          class="btn btn--secondary puzzle-btn"
+          [attr.aria-label]="puzzleButtonLabel()"
+          title="選題"
+          [disabled]="!puzzle()"
+          (click)="openPuzzleList()"
+        >
+          <app-icon name="grid" />
+          <span class="puzzle-btn-label" aria-hidden="true">選題</span>
+          <span class="btn-count" aria-hidden="true">{{ puzzleCountText() }}</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn--secondary btn--icon"
+          aria-label="下一題"
+          title="下一題"
+          [disabled]="!hasNextPuzzle()"
+          (click)="nextPuzzle()"
+        >
+          <app-icon name="arrow-right" />
+        </button>
+        } @else {
+        <button
+          type="button"
+          class="btn btn--secondary btn--icon"
+          aria-label="悔棋"
+          title="悔棋"
+          [disabled]="!canUndo()"
+          (click)="undoMove()"
+        >
+          <app-icon name="undo" />
+        </button>
+        <button
+          type="button"
+          class="btn btn--secondary btn--icon history-btn"
+          [attr.aria-label]="'棋譜，' + moveHistory().length + ' 步'"
+          title="棋譜"
           (click)="openMoveHistoryModal()"
-          class="border border-cyan-400 bg-cyan-400/20 px-2 py-1 text-cyan-300 font-bold hover:bg-cyan-400/30 transition-all duration-200 relative"
-          title="查看棋譜記錄"
         >
-          <div class="text-cyan-400 text-xs">棋譜記錄</div>
-          <div class="text-center text-xs flex items-center justify-center gap-1">
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
-            <span>{{ moveHistory().length }}</span>
-          </div>
+          <app-icon name="history" />
+          <span class="btn-count">{{ moveHistory().length }}</span>
         </button>
-        <!-- } -->
-      </div>
-    </div>
-  </header>
-
-  <main class="flex justify-center">
-    <div class="relative inline-block">
-      <!-- Game Board -->
-      <div class="bg-amber-100 border-2 sm:border-4 border-amber-800 p-2 sm:p-6 relative">
-        <!-- Column Labels (Top) -->
-        <div class="flex justify-center mb-2 sm:mb-6">
-          <div class="grid grid-cols-9 gap-0">
-            @for (letter of getColumnLetters(); track letter) {
-            <div class="w-[36px] sm:w-[50px] text-center text-xs font-bold text-amber-800">
-              {{ letter }}
-            </div>
-            }
-          </div>
-        </div>
-
-        <div class="flex">
-          <!-- Row Numbers (Left) -->
-          <div class="flex flex-col mr-1 sm:mr-2 relative -top-4">
-            @for (num of getRowNumbers(); track num) {
-            <div
-              class="h-[40px] sm:h-[50px] flex items-center justify-center text-xs font-bold text-amber-800 w-4 sm:w-6"
-            >
-              {{ num }}
-            </div>
-            }
-          </div>
-
-          <!-- Game Board Grid - 改為線條網格 -->
-          <div class="relative w-[310px] h-[360px] sm:w-[408px] sm:h-[454px] bg-amber-100">
-            <!-- 水平線 -->
-            @for (i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; track i) {
-            <div
-              class="absolute left-0 right-0 h-[1px] bg-amber-800 sm:hidden"
-              [ngClass]="i === 6 ? 'z-20 h-[1.5px]' : 'z-10'"
-              [style.top.px]="i * 40 + 4"
-            ></div>
-            <div
-              class="absolute left-0 right-0 h-[1px] bg-amber-800 hidden sm:block"
-              [ngClass]="i === 6 ? 'z-20 h-[1.5px]' : 'z-10'"
-              [style.top.px]="i * 50 + 4"
-            ></div>
-            }
-
-            <!-- 垂直線 - 修改為不穿過河界的實現 -->
-            @for (i of [0, 1, 2, 3, 4, 5, 6, 7, 8]; track i) {
-            <!-- 手機版垂直線 -->
-            <!-- 上半部分垂直線（從頂部到河界上邊緣） -->
-            <div
-              class="absolute w-[1px] bg-amber-800 sm:hidden"
-              [style.left.px]="i * 36 + 14"
-              [style.top.px]="4"
-              [style.height.px]="157"
-            ></div>
-            <!-- 下半部分垂直線（從河界下邊緣到底部） -->
-            <div
-              class="absolute w-[1px] bg-amber-800 sm:hidden"
-              [style.left.px]="i * 36 + 14"
-              [style.top.px]="203"
-              [style.height.px]="162"
-            ></div>
-
-            <!-- 桌面版垂直線 -->
-            <!-- 上半部分垂直線（從頂部到河界上邊緣） -->
-            <div
-              class="absolute w-[1px] bg-amber-800 hidden sm:block"
-              [style.left.px]="i * 50 + 4"
-              [style.top.px]="4"
-              [style.height.px]="200"
-            ></div>
-            <!-- 下半部分垂直線（從河界下邊緣到底部） -->
-            <div
-              class="absolute w-[1px] bg-amber-800 hidden sm:block"
-              [style.left.px]="i * 50 + 4"
-              [style.top.px]="254"
-              [style.height.px]="200"
-            ></div>
-            }
-
-            <!-- 宮殿對角線 - 手機版 -->
-            <!-- 上方宮殿 -->
-            <svg
-              class="absolute top-0 left-[122px] w-[72px] h-[80px] sm:hidden"
-              viewBox="0 0 100 100"
-            >
-              <line x1="0" y1="0" x2="100" y2="100" stroke="#d97706" stroke-width="1" />
-              <line x1="100" y1="0" x2="0" y2="100" stroke="#d97706" stroke-width="1" />
-            </svg>
-            <!-- 下方宮殿 -->
-            <svg
-              class="absolute bottom-0 left-[122px] w-[72px] h-[80px] sm:hidden"
-              viewBox="0 0 100 100"
-            >
-              <line x1="0" y1="0" x2="100" y2="100" stroke="#d97706" stroke-width="1" />
-              <line x1="100" y1="0" x2="0" y2="100" stroke="#d97706" stroke-width="1" />
-            </svg>
-
-            <!-- 宮殿對角線 - 桌面版 -->
-            <!-- 上方宮殿 -->
-            <svg
-              class="absolute top-1 left-[154px] w-[100px] h-[100px] hidden sm:block"
-              viewBox="0 0 100 100"
-            >
-              <line x1="0" y1="0" x2="100" y2="100" stroke="#d97706" stroke-width="1" />
-              <line x1="100" y1="0" x2="0" y2="100" stroke="#d97706" stroke-width="1" />
-            </svg>
-            <!-- 下方宮殿 -->
-            <svg
-              class="absolute bottom-0 left-[154px] w-[100px] h-[100px] hidden sm:block"
-              viewBox="0 0 100 100"
-            >
-              <line x1="0" y1="0" x2="100" y2="100" stroke="#d97706" stroke-width="1" />
-              <line x1="100" y1="0" x2="0" y2="100" stroke="#d97706" stroke-width="1" />
-            </svg>
-
-            <!-- 楚河漢界 - 手機版 -->
-            <div
-              class="absolute left-0 right-0 bg-amber-100 flex items-center justify-between px-4 z-5 sm:hidden"
-              style="top: 161px; height: 40px"
-            >
-              <span class="text-amber-700 font-bold text-xs tracking-wider">楚河</span>
-
-              <!-- 遊戲狀態顯示 - 手機版 -->
-              <div class="flex items-center justify-center gap-1">
-                <!-- 將軍狀態 -->
-                @if (isInCheck()) {
-                <div class="text-lg text-red-600 font-bold animate-pulse drop-shadow-md">
-                  ⚔️ 將軍！
-                </div>
-                } @else if (isSelfInCheck()) {
-                <div class="text-lg text-orange-600 font-bold animate-pulse drop-shadow-md">
-                  🛡️ 被將軍
-                </div>
-                }
-
-                <!-- AI 思考狀態 -->
-                @if (aiIsThinking()) {
-                <div class="text-xs text-blue-600 font-bold animate-pulse drop-shadow-md">
-                  🤖 AI思考中...
-                </div>
-                }
-              </div>
-
-              <span class="text-amber-700 font-bold text-xs tracking-wider">漢界</span>
-            </div>
-            <!-- 楚河漢界 - 桌面版 -->
-            <div
-              class="absolute left-0 right-0 bg-amber-100 flex items-center justify-between px-8 z-5 hidden sm:flex"
-              style="top: 204px; height: 50px"
-            >
-              <span class="text-amber-700 font-bold text-sm tracking-wider">楚河</span>
-
-              <!-- 遊戲狀態顯示 - 桌面版 -->
-              <div class="flex items-center justify-center gap-1">
-                <!-- 將軍狀態 -->
-                @if (isInCheck()) {
-                <div class="text-xl text-red-600 font-bold animate-pulse drop-shadow-lg">
-                  ⚔️ 將軍！
-                </div>
-                } @else if (isSelfInCheck()) {
-                <div class="text-xl text-orange-600 font-bold animate-pulse drop-shadow-lg">
-                  🛡️ 被將軍
-                </div>
-                }
-
-                <!-- AI 思考狀態 -->
-                @if (aiIsThinking()) {
-                <div class="text-sm text-blue-600 font-bold animate-pulse drop-shadow-lg">
-                  🤖 AI思考中...
-                </div>
-                }
-              </div>
-
-              <span class="text-amber-700 font-bold text-sm tracking-wider">漢界</span>
-            </div>
-
-            <!-- 交叉點和棋子 -->
-            @for (row of board(); track $index; let y = $index) { @for (square of row; track $index;
-            let x = $index) {
-            <!-- 交叉點 - 手機版 -->
-            <div
-              class="absolute w-[20px] h-[20px] -translate-x-1/2 -translate-y-1/2 rounded-full hover:bg-amber-200/30 cursor-pointer z-20 sm:hidden"
-              [style.top.px]="y * 40 + 4"
-              [style.left.px]="x * 36 + 14"
-              [ngClass]="{ 'valid-move-point': isValidMove(x, y) }"
-              (click)="onSquareClick(x, y)"
-            >
-              <!-- 兵/卒點 - 手機版 -->
-              @if ( (y === 2 || y === 7) && (x === 0 || x === 2 || x === 4 || x === 6 || x === 8) )
-              {
-              <div
-                class="absolute w-[6px] h-[6px] bg-amber-800 rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-              ></div>
-              }
-
-              <!-- 炮台點 - 手機版 -->
-              @if ( (y === 3 || y === 6) && (x === 1 || x === 7) ) {
-              <div
-                class="absolute w-[6px] h-[6px] bg-amber-800 rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-              ></div>
-              }
-
-              <!-- Chess Piece - 手機版 -->
-              @if (square) {
-              <div
-                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[32px] h-[32px]"
-                [ngClass]="getPieceClass(square)"
-              >
-                <div
-                  class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold shadow-lg"
-                  [ngClass]="
-                    square.color === PlayerColor.RED
-                      ? 'bg-red-100 border-red-600 text-red-800'
-                      : 'bg-neutral-100 border-neutral-800 text-neutral-800'
-                  "
-                >
-                  {{ getPieceSymbol(square) }}
-                </div>
-              </div>
-              }
-
-              <!-- 有效移動標記 - 手機版 -->
-              @if (isValidMove(x, y) && !square) {
-              <div
-                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-green-500 rounded-full opacity-70"
-              ></div>
-              }
-
-              <!-- 攻擊移動標記 - 手機版 -->
-              @if (isValidMove(x, y) && square && square.color !== currentPlayer()) {
-              <div
-                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[34px] h-[34px] border-2 border-red-500 rounded-full"
-              ></div>
-              }
-            </div>
-
-            <!-- 交叉點 - 桌面版 -->
-            <div
-              class="absolute w-[24px] h-[24px] -translate-x-1/2 -translate-y-1/2 rounded-full hover:bg-amber-200/30 cursor-pointer z-20 hidden sm:block"
-              [style.top.px]="y * 50 + 4"
-              [style.left.px]="x * 50 + 4"
-              [ngClass]="{ 'valid-move-point': isValidMove(x, y) }"
-              (click)="onSquareClick(x, y)"
-            >
-              <!-- 兵/卒點 - 桌面版 -->
-              @if ( (y === 2 || y === 7) && (x === 0 || x === 2 || x === 4 || x === 6 || x === 8) )
-              {
-              <div
-                class="absolute w-[6px] h-[6px] bg-amber-800 rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-              ></div>
-              }
-
-              <!-- 炮台點 - 桌面版 -->
-              @if ( (y === 3 || y === 6) && (x === 1 || x === 7) ) {
-              <div
-                class="absolute w-[6px] h-[6px] bg-amber-800 rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-              ></div>
-              }
-
-              <!-- Chess Piece - 桌面版 -->
-              @if (square) {
-              <div
-                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[40px] h-[40px]"
-                [ngClass]="getPieceClass(square)"
-              >
-                <div
-                  class="w-10 h-10 rounded-full border-2 flex items-center justify-center text-lg font-bold shadow-lg"
-                  [ngClass]="
-                    square.color === PlayerColor.RED
-                      ? 'bg-red-100 border-red-600 text-red-800'
-                      : 'bg-neutral-100 border-neutral-800 text-neutral-800'
-                  "
-                >
-                  {{ getPieceSymbol(square) }}
-                </div>
-              </div>
-              }
-
-              <!-- 有效移動標記 - 桌面版 -->
-              @if (isValidMove(x, y) && !square) {
-              <div
-                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-green-500 rounded-full opacity-70"
-              ></div>
-              }
-
-              <!-- 攻擊移動標記 - 桌面版 -->
-              @if (isValidMove(x, y) && square && square.color !== currentPlayer()) {
-              <div
-                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[42px] h-[42px] border-2 border-red-500 rounded-full"
-              ></div>
-              }
-            </div>
-            } }
-          </div>
-
-          <!-- Row Numbers (Right) -->
-          <div class="flex flex-col ml-1 sm:ml-2 relative -top-4">
-            @for (num of getRowNumbers(); track num) {
-            <div
-              class="h-[40px] sm:h-[50px] flex items-center justify-center text-xs font-bold text-amber-800 w-4 sm:w-6"
-            >
-              {{ num }}
-            </div>
-            }
-          </div>
-        </div>
-
-        <!-- Column Labels (Bottom) -->
-        <div class="flex justify-center mt-2 sm:mt-3 absolute bottom-[8px] left-[22px] sm:bottom-[22px] sm:left-[36px]">
-          <div class="grid grid-cols-9 gap-0">
-            @for (letter of getColumnLetters(); track letter) {
-            <div class="w-[36px] sm:w-[50px] text-center text-xs font-bold text-amber-800">
-              {{ letter }}
-            </div>
-            }
-          </div>
-        </div>
-      </div>
-
-      <!-- Game Over Modal -->
-      <app-modal
-        [isOpen]="gameOver()"
-        theme="amber"
-        [showCloseButton]="false"
-        [closeOnBackdrop]="false"
-        (close)="resetGame()"
-      >
-        <div class="text-3xl mb-4">🏆</div>
-        <h2 class="text-2xl font-bold mb-2 text-amber-100">
-          {{ winner() === PlayerColor.RED ? '紅方獲勝！' : '黑方獲勝！' }}
-        </h2>
-        @if (gameState().status.winReason) {
-        <p class="text-lg mb-4 text-amber-200">
-          {{ gameState().status.winReason }}
-        </p>
+        <button type="button" class="btn btn--secondary btn--icon" aria-label="重新開始" title="重新開始" (click)="resetGame()">
+          <app-icon name="restart" />
+        </button>
         }
-        <button
-          class="bg-amber-400 hover:bg-amber-300 text-amber-900 font-bold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg"
-          (click)="resetGame()"
-        >
-          重新開始
-        </button>
-      </app-modal>
+      </span>
     </div>
-  </main>
 
-  <!-- Move History Modal -->
+    <!-- 訊息列：輪到誰＋提示，固定高度，將軍、勝負都在原位顯示，棋盤不移動 -->
+    <div
+      class="message"
+      [class.message--danger]="message().tone === 'danger'"
+      [class.message--success]="message().tone === 'success'"
+      aria-live="polite"
+    >
+      <span>
+        <span
+          class="turn-piece"
+          [class.turn-piece--red]="currentPlayer() === PlayerColor.RED"
+          [class.turn-piece--over]="gameOver()"
+          aria-hidden="true"
+        ></span>
+        @if (!message().showsTurn) {
+        <span class="sr-only">{{ turnText() }}：</span>
+        }{{ message().text }}
+      </span>
+      <!-- 難度鈕在開局與局中是同一顆，換邊鈕收起來時焦點留得住 -->
+      @if (message().action === 'side' || message().action === 'level') {
+      <span class="message-actions">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [attr.aria-label]="'難度：' + difficultyLabel() + '，按一下換下一個'"
+          title="換難度"
+          (click)="cycleDifficulty()"
+        >
+          難度：{{ difficultyLabel() }}
+        </button>
+        @if (message().action === 'side') {
+        <button type="button" class="btn btn--secondary" (click)="switchSide()">
+          {{ playerColor() === PlayerColor.RED ? '改執黑' : '改執紅' }}
+        </button>
+        }
+      </span>
+      }
+      @switch (message().action) {
+      @case ('restart') {
+      <span class="message-actions">
+        <button type="button" class="btn btn--primary" (click)="resetGame()">再來一局</button>
+      </span>
+      }
+      @case ('puzzle') {
+      <span class="message-actions">
+        @if (!gameOver()) {
+        <button type="button" class="btn btn--secondary" [disabled]="!canInteract()" (click)="showEndgameHint()">
+          提示
+        </button>
+        }
+        <button type="button" class="btn btn--secondary" (click)="resetGame()">重來</button>
+      </span>
+      }
+      @case ('next') {
+      <span class="message-actions">
+        <button type="button" class="btn btn--secondary" (click)="resetGame()">重來</button>
+        <button type="button" class="btn btn--primary" (click)="nextPuzzle()">下一題</button>
+      </span>
+      }
+      @case ('retry') {
+      <span class="message-actions">
+        <!-- 重試→載入中→重新整理都是同一顆按鈕；載入中用 aria-disabled 而不是 disabled，停用的按鈕留不住焦點 -->
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [attr.aria-disabled]="puzzlesLoading() || null"
+          (click)="onRetryClick()"
+        >
+          {{ needsReload() ? '重新整理' : '重試' }}
+        </button>
+      </span>
+      }
+      }
+    </div>
+
+    <!-- 棋盤：紙面＋一張 SVG 畫格線，每個交叉點是一顆按鈕 -->
+    <div class="well board-well">
+      <div class="paper">
+        <div class="files" aria-hidden="true">
+          @for (file of topFiles(); track $index) {
+          <span>{{ file }}</span>
+          }
+        </div>
+
+        <!-- 整盤停用（終局、過關）時焦點交給訊息列最後一顆按鈕：再來一局、下一題，或最後一題的重來 -->
+        <div class="board" [appGridNav]="9" gridCell=".point" gridExit=".message-actions .btn:last-child">
+          <svg class="lines" viewBox="0 0 8 9" preserveAspectRatio="none" aria-hidden="true">
+            <path [attr.d]="boardLines" />
+          </svg>
+          <div class="river" aria-hidden="true">
+            <span>楚 河</span>
+            <span>漢 界</span>
+          </div>
+
+          @for (point of points(); track $index) {
+          <button
+            type="button"
+            class="point"
+            [class.point--target]="point.target"
+            [class.point--capture]="point.capture"
+            [class.point--hint]="point.hint"
+            [attr.aria-description]="point.hint ? '提示的落點' : null"
+            [class.point--last]="point.lastMove"
+            [attr.aria-label]="point.label"
+            [attr.aria-pressed]="point.piece ? point.selected : null"
+            [disabled]="gameOver()"
+            (click)="onSquareClick(point.x, point.y)"
+          >
+            @if (point.piece) {
+            <span
+              class="piece"
+              [class.piece--red]="point.piece.color === PlayerColor.RED"
+              [class.piece--selected]="point.selected"
+              aria-hidden="true"
+            >
+              {{ point.symbol }}
+            </span>
+            }
+          </button>
+          }
+        </div>
+
+        <div class="files" aria-hidden="true">
+          @for (file of bottomFiles(); track $index) {
+          <span>{{ file }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 棋譜 -->
   <app-modal
     [isOpen]="isMoveHistoryModalOpen()"
-    title="棋譜記錄"
-    [type]="'card'"
+    title="棋譜"
     size="sm"
     [hasFooter]="true"
     (close)="closeMoveHistoryModal()"
   >
-    @if (moveHistory().length === 0) {
-    <p class="text-neutral-400 text-center">尚無棋譜記錄</p>
+    @if (historyRows().length === 0) {
+    <p class="history-empty">還沒有走任何一步。</p>
     } @else {
-    <div class="grid grid-cols-1 gap-2 text-sm">
-      @for (move of moveHistory(); track $index; let i = $index) { @if (i % 2 === 0) {
-      <div
-        class="flex gap-3 py-2 px-3 rounded {{
-          i === moveHistory().length - 2 || i === moveHistory().length - 1
-            ? 'bg-neutral-800'
-            : 'hover:bg-neutral-800'
-        }}"
-      >
-        <span class="text-neutral-400 min-w-[2rem] font-mono">{{ Math.floor(i / 2) + 1 }}.</span>
-        <div class="flex gap-4 flex-1">
-          <span class="text-red-400 min-w-[4rem]">{{ move }}</span>
-          @if (moveHistory()[i + 1]) {
-          <span class="text-neutral-300">{{ moveHistory()[i + 1] }}</span>
-          }
-        </div>
-      </div>
-      } }
-    </div>
+    <ol class="history">
+      @for (row of historyRows(); track row.turn; let last = $last) {
+      <li [class.history-row--latest]="last">
+        <span class="history-turn">{{ row.turn }}.</span>
+        <span class="history-red">{{ row.red }}</span>
+        <span>{{ row.black ?? '' }}</span>
+      </li>
+      }
+    </ol>
     }
 
     <div slot="footer">
-      <p class="text-xs text-neutral-500">共 {{ moveHistory().length }} 步棋</p>
+      <p class="history-total">共 {{ moveHistory().length }} 步</p>
     </div>
   </app-modal>
+
+  <!-- 殘局題目清單 -->
+  <app-endgame-puzzle-list
+    [isOpen]="isPuzzleListOpen()"
+    [kinds]="kindOptions()"
+    [activeKind]="browseKind()"
+    [filters]="themeFilters()"
+    [filterGroupLabel]="browseFilterGroupLabel()"
+    [activeFilter]="browseFilter()"
+    [groups]="puzzleGroups()"
+    [solvedCount]="browseSolvedCount()"
+    [totalCount]="browseTotalCount()"
+    [returnFocus]="puzzleBtnEl()"
+    (kindChange)="browseToKind($event)"
+    (filterChange)="browseToFilter($event)"
+    (choose)="choosePuzzle($event)"
+    (close)="closePuzzleList()"
+  />
 </div>

@@ -1,336 +1,314 @@
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, computed, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  PLATFORM_ID,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { GameHeader } from '../shared/components/game-header/game-header';
-import { Modal } from '../shared/components/modal/modal.component';
-import { PetMatchService } from './pet-match.service';
-import { Tile, PathSegment, GameStatus, LevelStatus, GameRule } from './pet-match.interface';
-import { PET_EMOJIS, PET_COLORS, GAME_CONSTANTS } from './utils/pet-match-config';
-import { PetMatchValidation } from './utils/pet-match-validation';
+import { Icon } from '../shared/components/icon/icon';
+import { GridNav } from '../shared/directives/grid-nav';
 import { SeoService } from '../shared/services/seo.service';
+import { recordOnFinish } from '../shared/utils/records';
+import { PetIcon } from './pet-icon/pet-icon';
+import { PET_LABELS, PET_NAMES, PetName } from './pet-icon/pet-icon-data';
+import { GameRule, GameStatus, LevelStatus, LevelType, PathSegment, Tile } from './pet-match.interface';
+import { PetMatchService } from './pet-match.service';
+import { GAME_CONFIG, GAME_CONSTANTS, getLevelType } from './utils/pet-match-config';
+import { PetMatchValidation } from './utils/pet-match-validation';
+
+/** 整場結束（時間到、沒有能消的、全部破關）的狀態 */
+const FINISHED_STATUSES: readonly GameStatus[] = [GameStatus.TIME_UP, GameStatus.NO_MOVES, GameStatus.COMPLETE];
+
+/** 剩下幾秒時，時間條與計數器改成警示色 */
+const LOW_TIME_SECONDS = 30;
+
+/** 連線繞到棋盤外時，畫在離邊緣多遠（以格為單位），讓線貼著凹槽邊框 */
+const OUTSIDE_LANE = 0.2;
+
+/** 各關消除後的補位方向，用於開場訊息 */
+const GRAVITY_TEXT: Record<LevelType, string | null> = {
+  classic: null,
+  down: '消掉後，上面的牌會往下補',
+  up: '消掉後，下面的牌會往上補',
+  left: '消掉後，右邊的牌會往左補',
+  right: '消掉後，左邊的牌會往右補',
+};
+
+/** 棋盤上一格的畫面資料 */
+interface CellView {
+  tile: Tile | null;
+  pet: PetName | null;
+  label: string;
+  selected: boolean;
+  hint: boolean;
+}
 
 @Component({
   selector: 'app-pet-match',
-  imports: [CommonModule, GameHeader, Modal],
+  imports: [GameHeader, GridNav, Icon, PetIcon],
   templateUrl: './pet-match.html',
+  styleUrl: './pet-match.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:visibilitychange)': 'onVisibilityChange()' },
 })
 export class PetMatch implements OnInit, OnDestroy {
   private petMatchService = inject(PetMatchService);
-  private platformId = inject(PLATFORM_ID);
-  private isBrowser = isPlatformBrowser(this.platformId);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private seoService = inject(SeoService);
 
-  // 從 service 獲取遊戲狀態
   protected readonly gameState = this.petMatchService.gameState;
 
-  // 遊戲規則定義
   protected readonly gameRules: GameRule = {
     title: '寵物連連看遊戲規則',
     rules: [
-      '點擊兩個相同的寵物圖案進行配對消除',
-      '兩個圖案之間的連線最多只能有2個轉彎',
-      '連線路徑不能被其他圖案阻擋',
-      '成功配對後圖案會消除並獲得分數',
-      '每關限時5分鐘，超時即遊戲結束',
-      '消除所有圖案即可過關進入下一關',
-      '不同關卡有不同的重力補位效果'
-    ]
+      '點兩張相同的寵物，把它們消掉',
+      '兩張牌之間的連線最多只能轉 2 個彎，可以從棋盤外圍繞過去',
+      '連線不能穿過其他牌',
+      '每消掉一對得 10 分',
+      '每關限時 5 分鐘，時間到就結束',
+      '消掉所有牌就過關，共 5 關',
+      '第 2 關起，消掉後其他牌會往固定方向補位',
+      '重排和提示整場各有 5 次',
+      '提示框會留到那一對消掉為止；框還在時再按提示不扣次數。重排、換關，或那一對連不起來時，框會收掉',
+      '鍵盤：方向鍵移動，Enter 選牌',
+    ],
   };
 
-  // UI 狀態
-  protected readonly selectedTiles: Tile[] = [];
-  protected readonly matchPath = computed(() => {
-    // 從狀態中獲取路徑，需要另外處理
-    return [] as PathSegment[];
-  });
-  protected readonly showPath = computed(() => false);
+  // ── UI 狀態 ──
+  /** 目前選中的牌（最多兩張） */
+  private readonly selectedIds = signal<readonly number[]>([]);
+  /** 配對成功時短暫顯示的連線 */
+  protected readonly path = signal<readonly PathSegment[] | null>(null);
+  /** 提示重閃：每切換一次，虛線框重新閃一輪 */
+  protected readonly hintAgain = signal(false);
+  /** 遊戲進行中的回饋文字；結束狀態的文字由 message() 決定 */
+  private readonly feedback = signal('');
 
-  // 寵物相關
-  protected readonly petEmojis = PET_EMOJIS;
+  private pathTimeout?: ReturnType<typeof setTimeout>;
+  private clearTimeoutId?: ReturnType<typeof setTimeout>;
+  /** 規則彈窗開著（倒數要暫停） */
+  private rulesOpen = false;
 
-  // 格式化時間
-  protected readonly formattedTime = computed(() => {
-    return this.petMatchService.formatTime(this.gameState().gameTime);
-  });
-
-  // 倒數時間相關
-  protected readonly formattedCountdown = computed(() => {
-    const seconds = this.gameState().countdownTime;
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
-  });
-
-  protected readonly timelinePercentage = computed(() => {
-    const maxTime = 300; // GAME_CONFIG.maxLevelTime
-    return (this.gameState().countdownTime / maxTime * 100);
-  });
-
-  protected readonly timelineColorClass = computed(() => {
-    if (this.gameState().countdownTime <= 30) return 'from-red-500 to-red-300';
-    if (this.gameState().countdownTime <= 60) return 'from-yellow-500 to-yellow-300';
-    return 'from-lime-500 to-lime-300';
-  });
-
-  protected readonly timelineTextClass = computed(() => {
-    if (this.gameState().countdownTime <= 150) return 'text-white';
-    return 'text-neutral-900/90';
-  });
-
-  // 道具剩餘次數
-  protected readonly remainingShuffles = computed(() =>
-    this.petMatchService.getRemainingShuffles()
-  );
-
-  protected readonly remainingHints = computed(() =>
-    this.petMatchService.getRemainingHints()
-  );
-
-  // 從 gameState 派生的 computed 屬性（用於模板綁定）
-  protected readonly board = computed(() => this.gameState().board);
-  protected readonly score = computed(() => this.gameState().score);
+  // ── 從遊戲狀態衍生 ──
   protected readonly level = computed(() => this.gameState().level);
-  protected readonly moves = computed(() => this.gameState().moves);
-  protected readonly remainingTiles = computed(() => this.gameState().remainingTiles);
-  protected readonly totalShufflesUsed = computed(() => this.gameState().totalShufflesUsed);
-  protected readonly totalHintsUsed = computed(() => this.gameState().totalHintsUsed);
-  protected readonly maxShufflesPerGame = computed(() => this.gameState().maxShufflesPerGame);
-  protected readonly maxHintsPerGame = computed(() => this.gameState().maxHintsPerGame);
+  protected readonly score = computed(() => this.gameState().score);
+  protected readonly remainingShuffles = computed(() => {
+    const s = this.gameState();
+    return s.maxShufflesPerGame - s.totalShufflesUsed;
+  });
+  protected readonly remainingHints = computed(() => {
+    const s = this.gameState();
+    return s.maxHintsPerGame - s.totalHintsUsed;
+  });
+  protected readonly isPlaying = computed(() => PetMatchValidation.canMakeMove(this.gameState()));
 
-  // 遊戲狀態檢查
-  protected readonly gameOver = computed(() =>
-    this.gameState().gameStatus === GameStatus.TIME_UP ||
-    this.gameState().gameStatus === GameStatus.NO_MOVES
+  protected readonly scoreText = computed(() => this.score().toString().padStart(4, '0'));
+  protected readonly countdownText = computed(() => formatClock(this.gameState().countdownTime));
+  protected readonly timeProgress = computed(() => this.gameState().countdownTime / GAME_CONFIG.maxLevelTime);
+  protected readonly lowTime = computed(() => this.gameState().countdownTime <= LOW_TIME_SECONDS);
+
+  protected readonly cells = computed<CellView[]>(() => {
+    const state = this.gameState();
+    const selected = this.selectedIds();
+    return state.board.flat().map((tile) => {
+      if (!tile) return { tile: null, pet: null, label: '', selected: false, hint: false };
+      const pet = PET_NAMES[tile.petType];
+      return {
+        tile,
+        pet,
+        label: PET_LABELS[pet],
+        selected: selected.includes(tile.id),
+        hint: PetMatchValidation.isHintTile(tile, state),
+      };
+    });
+  });
+
+  /** 連線折線：座標以格為單位、取格子中心；外圍的線貼著棋盤邊 */
+  protected readonly pathPoints = computed(() => {
+    const segments = this.path();
+    if (!segments?.length) return '';
+    const { width, height } = this.gameState();
+    const lane = (v: number, size: number) =>
+      v < 0 ? -OUTSIDE_LANE : v >= size ? size + OUTSIDE_LANE : v + 0.5;
+    const points = [segments[0].start, ...segments.map((s) => s.end)];
+    return points.map((p) => `${lane(p.x, width)},${lane(p.y, height)}`).join(' ');
+  });
+
+  /** 最高分：整場結束時交出總分 */
+  private readonly record = recordOnFinish(
+    () => FINISHED_STATUSES.includes(this.gameState().gameStatus),
+    () => 'pet-match',
+    () => this.score(),
+    'higher'
   );
 
-  protected readonly levelComplete = computed(() =>
-    this.gameState().levelStatus === LevelStatus.COMPLETED
-  );
+  /** 結束訊息後面接的紀錄說明 */
+  private readonly recordSuffix = computed(() => {
+    const record = this.record();
+    if (record?.isNew) return '，新紀錄！';
+    return record?.previous ? `，最高\u00a0${record.previous}` : '';
+  });
 
-  protected readonly gameComplete = computed(() =>
-    this.gameState().gameStatus === GameStatus.COMPLETE
-  );
-
-  protected readonly timeUp = computed(() =>
-    this.gameState().gameStatus === GameStatus.TIME_UP
-  );
-
-  // 將 selectedTiles 變成一個 computed signal 供模板使用
-  protected readonly selectedTilesSignal = computed(() => this.selectedTiles);
-
-  private animationTimeout?: NodeJS.Timeout;
-  private currentPath: PathSegment[] = [];
-  protected showingPath = false;
+  /** 訊息列：結束狀態優先，其他時候顯示最近一次操作的回饋 */
+  protected readonly message = computed<{ text: string; tone: 'normal' | 'danger' | 'success'; action: 'restart' | 'next' | null }>(() => {
+    const state = this.gameState();
+    switch (state.gameStatus) {
+      case GameStatus.TIME_UP:
+        return { text: `時間到，得分\u00a0${state.score}${this.recordSuffix()}`, tone: 'danger', action: 'restart' };
+      case GameStatus.NO_MOVES:
+        return { text: `沒有能消的組合了，得分\u00a0${state.score}${this.recordSuffix()}`, tone: 'danger', action: 'restart' };
+      case GameStatus.COMPLETE:
+        return { text: `全部破關！總分\u00a0${state.score}${this.recordSuffix()}`, tone: 'success', action: 'restart' };
+    }
+    if (state.levelStatus === LevelStatus.COMPLETED) {
+      return { text: `第 ${state.level} 關過關，用時 ${formatClock(state.gameTime)}`, tone: 'success', action: 'next' };
+    }
+    return { text: this.feedback() || this.levelIntro(state.level), tone: 'normal', action: null };
+  });
 
   ngOnInit() {
-    // 設定寵物連連看 SEO
     this.seoService.updateSeoTags({
       title: '寵物連連看',
-      description: '可愛寵物連連看遊戲！找出相同的寵物圖案,用不超過3次轉彎的線連接消除。支援多種關卡和重力補位效果,考驗你的眼力和策略。免費線上玩,支援手機電腦！',
+      description: '可愛寵物連連看遊戲！找出相同的寵物圖案，用最多 2 個轉彎的線連接消除。支援多種關卡和重力補位效果，考驗你的眼力和策略。免費線上玩，支援手機電腦！',
       keywords: '連連看,寵物連連看,益智遊戲,配對遊戲,消除遊戲,免費遊戲,線上遊戲,Match Game',
       type: 'game',
       url: 'https://mtwmt.com/game/pet-match',
       canonical: 'https://mtwmt.com/game/pet-match',
     });
 
-    // 設置設備類型和螢幕尺寸
+    // 盤面是亂數且依螢幕大小決定，只在瀏覽器產生；預先渲染的頁面不放盤面，避免和瀏覽器的盤面對不上
     if (this.isBrowser) {
-      const isMobile = window.innerWidth <= 768;
-      this.petMatchService.setDeviceType(isMobile, window.innerWidth, window.innerHeight);
+      this.petMatchService.setDeviceType(window.innerWidth <= 768, window.innerWidth, window.innerHeight);
+      this.petMatchService.initializeGame();
+      // 在背景分頁開啟時，一載入就先暫停，切過來才開始倒數
+      this.syncTimers();
     }
-
-    this.petMatchService.initializeGame();
   }
 
   ngOnDestroy() {
-    this.clearAnimationTimeout();
+    this.clearTimers();
     this.petMatchService.cleanup();
   }
 
-  private clearAnimationTimeout() {
-    if (this.animationTimeout) {
-      clearTimeout(this.animationTimeout);
-    }
+  /** 切到別的分頁時暫停倒數，回來再繼續 */
+  protected onVisibilityChange() {
+    this.syncTimers();
   }
 
-  protected onTileClick(tile: Tile | null) {
-    // 使用 validation 檢查是否可以點擊
-    if (!PetMatchValidation.canClickTile(tile, this.gameState()) || this.showingPath) {
+  /** 看規則時暫停倒數，關掉再繼續（和切分頁同一條路） */
+  protected onRulesOpenChange(open: boolean) {
+    this.rulesOpen = open;
+    this.syncTimers();
+  }
+
+  /** 分頁隱藏或規則開著就暫停；兩者都沒有才繼續（例如開著規則切走再回來，仍然暫停） */
+  private syncTimers() {
+    if (document.hidden || this.rulesOpen) this.petMatchService.pauseTimers();
+    else this.petMatchService.resumeTimers();
+  }
+
+  protected onTileClick(tile: Tile) {
+    if (!PetMatchValidation.canClickTile(tile, this.gameState()) || this.path()) return;
+
+    const selected = this.selectedIds();
+    if (selected.includes(tile.id)) {
+      this.selectedIds.set(selected.filter((id) => id !== tile.id));
       return;
     }
 
-    // TypeScript null 檢查：此時 tile 必定不為 null
-    if (!tile) return;
-
-    // 如果是提示中的方塊，隱藏提示
-    if (PetMatchValidation.isHintTile(tile, this.gameState())) {
-      this.petMatchService.hideHint();
-    }
-
-    // 如果方塊已選中，取消選擇
-    if (tile.selected) {
-      tile.selected = false;
-      const index = this.selectedTiles.findIndex(t => t.id === tile.id);
-      if (index !== -1) {
-        this.selectedTiles.splice(index, 1);
-      }
-      return;
-    }
-
-    // 如果已有兩個選中，清除選擇
-    if (this.selectedTiles.length >= 2) {
-      this.clearSelection();
-    }
-
-    // 選中方塊
-    tile.selected = true;
-    this.selectedTiles.push(tile);
-
-    // 如果選中兩個，檢查配對
-    if (this.selectedTiles.length === 2) {
-      this.checkMatch(this.selectedTiles[0], this.selectedTiles[1]);
-    }
+    clearTimeout(this.clearTimeoutId);
+    const next = selected.length >= 2 ? [tile.id] : [...selected, tile.id];
+    this.selectedIds.set(next);
+    if (next.length === 2) this.checkMatch(next[0], next[1]);
   }
 
-  private checkMatch(tile1: Tile, tile2: Tile) {
-    // 嘗試配對
-    const result = this.petMatchService.attemptMatch(tile1, tile2);
+  private checkMatch(firstId: number, secondId: number) {
+    const board = this.gameState().board.flat();
+    const first = board.find((t) => t?.id === firstId);
+    const second = board.find((t) => t?.id === secondId);
+    if (!first || !second) return;
+
+    const shufflesBefore = this.gameState().totalShufflesUsed;
+    const result = this.petMatchService.attemptMatch(first, second);
 
     if (result.success && result.path) {
-      // 顯示路徑動畫
-      this.currentPath = result.path;
-      this.showingPath = true;
-
-      const executeAfterAnimation = () => {
-        this.showingPath = false;
-        this.currentPath = [];
-        this.clearSelection();
-      };
-
-      if (this.isBrowser) {
-        this.animationTimeout = setTimeout(executeAfterAnimation, GAME_CONSTANTS.PATH_ANIMATION_TIME);
-      } else {
-        executeAfterAnimation();
-      }
-    } else {
-      // 配對失敗，短暫延遲後清除選擇
-      if (this.isBrowser) {
-        setTimeout(() => this.clearSelection(), GAME_CONSTANTS.SELECTION_CLEAR_TIME);
-      } else {
-        this.clearSelection();
-      }
+      const autoShuffled = this.gameState().totalShufflesUsed > shufflesBefore;
+      this.feedback.set(
+        autoShuffled
+          ? `沒有能消的組合，已自動重排，剩 ${this.remainingShuffles()} 次`
+          : `消掉一對 +${GAME_CONSTANTS.MATCH_SCORE}`
+      );
+      this.path.set(result.path);
+      this.selectedIds.set([]);
+      this.pathTimeout = setTimeout(() => this.path.set(null), GAME_CONSTANTS.PATH_ANIMATION_TIME);
+      return;
     }
+
+    this.feedback.set(
+      first.petType !== second.petType ? '這兩張不是同一種寵物。' : '這兩張連不起來，連線最多轉兩個彎。'
+    );
+    this.clearTimeoutId = setTimeout(() => this.selectedIds.set([]), GAME_CONSTANTS.SELECTION_CLEAR_TIME);
   }
 
-  private clearSelection() {
-    this.selectedTiles.forEach(tile => (tile.selected = false));
-    this.selectedTiles.length = 0;
+  protected onMessageAction(action: 'restart' | 'next') {
+    if (action === 'next') this.nextLevel();
+    else this.resetGame();
   }
 
   protected nextLevel() {
-    this.clearSelection();
+    this.resetUi();
     this.petMatchService.nextLevel();
   }
 
   protected resetGame() {
-    this.clearSelection();
-    this.clearAnimationTimeout();
+    this.resetUi();
     this.petMatchService.resetGame();
   }
 
-  protected getTileClass(tile: Tile | null): string {
-    if (!tile) return 'bg-stone-800 border border-stone-700';
-
-    const baseClass =
-      'bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl';
-
-    if (tile.selected) {
-      return `${baseClass} from-yellow-400 to-yellow-600 border-yellow-300 brightness-125`;
-    }
-
-    // 提示方塊的特殊效果
-    if (this.isHintTile(tile)) {
-      return `${baseClass} from-green-400 to-green-600 border-green-300 animate-pulse ring-2 ring-green-400 ring-opacity-75`;
-    }
-
-    return `${baseClass} ${PET_COLORS[tile.petType] || PET_COLORS[0]}`;
-  }
-
-  protected getPathStyle(segment: PathSegment): any {
-    const cellSize = 48; // 方塊尺寸 (w-12 h-12 = 48px)
-    const gap = 1; // 間距 (gap-[1px])
-    const padding = 8; // 容器內邊距 (p-2 = 8px)
-
-    // 計算格子位置（包含間距和內邊距）
-    const startX = padding + segment.start.x * (cellSize + gap);
-    const startY = padding + segment.start.y * (cellSize + gap);
-    const endX = padding + segment.end.x * (cellSize + gap);
-    const endY = padding + segment.end.y * (cellSize + gap);
-
-    if (segment.direction === 'horizontal') {
-      // 水平線：從左到右
-      const left = Math.min(startX, endX) + cellSize / 2;
-      const width = Math.abs(endX - startX);
-      const top = startY + cellSize / 2 - 1; // -1 調整線的粗細居中
-
-      return {
-        position: 'absolute',
-        left: `${left}px`,
-        top: `${top}px`,
-        width: `${width}px`,
-        height: '2px',
-        background: 'linear-gradient(90deg, #fbbf24, #f59e0b)',
-        boxShadow: '0 0 8px #fbbf24, 0 0 8px #f59e0b',
-        zIndex: 10,
-      };
-    } else {
-      // 垂直線：從上到下
-      const top = Math.min(startY, endY) + cellSize / 2;
-      const height = Math.abs(endY - startY);
-      const left = startX + cellSize / 2 - 1; // -1 調整線的粗細居中
-
-      return {
-        position: 'absolute',
-        left: `${left}px`,
-        top: `${top}px`,
-        width: '2px',
-        height: `${height}px`,
-        background: 'linear-gradient(180deg, #fbbf24, #f59e0b)',
-        boxShadow: '0 0 8px #fbbf24, 0 0 16px #f59e0b',
-        zIndex: 10,
-      };
-    }
-  }
-
   protected shuffleTiles() {
-    this.clearSelection();
+    this.resetUi();
     this.petMatchService.shuffleTiles();
+    this.feedback.set(`重排好了，剩 ${this.remainingShuffles()} 次`);
   }
 
-  protected canUseShuffle(): boolean {
-    return PetMatchValidation.canUseShuffle(this.gameState());
-  }
-
-  protected useHint(): void {
-    this.clearSelection();
+  protected useHint() {
+    this.selectedIds.set([]);
+    // 提示框還在（閃完也還留著）：同一對再閃一次，不扣次數
+    if (this.gameState().showHint) {
+      this.hintAgain.update((again) => !again);
+      this.feedback.set('提示：虛線框那一對，不扣次數');
+      return;
+    }
     this.petMatchService.useHint();
+    this.feedback.set(this.gameState().showHint ? '提示：虛線框的那一對' : '');
   }
 
-  protected hideHint(): void {
-    this.petMatchService.hideHint();
+  private levelIntro(level: number): string {
+    const gravity = GRAVITY_TEXT[getLevelType(level)];
+    return gravity ? `第 ${level} 關：${gravity}。` : '點兩張相同的寵物。';
   }
 
-  protected canUseHint(): boolean {
-    return PetMatchValidation.canUseHint(this.gameState());
+  private resetUi() {
+    this.clearTimers();
+    this.selectedIds.set([]);
+    this.path.set(null);
+    this.feedback.set('');
   }
 
-  protected isHintTile(tile: Tile | null): boolean {
-    if (!tile) return false;
-    return PetMatchValidation.isHintTile(tile, this.gameState());
+  private clearTimers() {
+    clearTimeout(this.pathTimeout);
+    clearTimeout(this.clearTimeoutId);
   }
+}
 
-  // 獲取路徑用於顯示
-  protected getDisplayPath(): PathSegment[] {
-    return this.showingPath ? this.currentPath : [];
-  }
+/** 秒數轉成 mm:ss */
+function formatClock(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 }

@@ -1,56 +1,70 @@
-<div class="flex justify-between items-center">
-  <div class="flex items-center gap-3">
-    <h1 class="text-center text-2xl font-bold tracking-wider text-lime-400 drop-shadow">
-      {{ title() }}
-    </h1>
+<header class="game-header">
+  <div class="game-header-title">
+    <h1>{{ title() }}</h1>
     @if (gameRules()) {
     <button
+      type="button"
+      class="btn btn--wood btn--icon"
+      aria-label="遊戲規則"
+      title="遊戲規則"
       (click)="openGameRulesModal()"
-      class="text-lime-600 hover:text-lime-400 transition-colors p-1 rounded-full hover:bg-lime-600/10"
-      title="查看遊戲規則"
     >
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-      </svg>
+      <app-icon name="help" />
     </button>
     }
   </div>
-  <div class="flex items-center ">
-    <div class="flex items-center">
-      <iframe
-        src="https://ghbtns.com/github-btn.html?user=mtwmt&repo=game&type=star&count=true"
-        frameborder="0"
-        scrolling="0"
-        width="90"
-        height="20"
-        title="GitHub Star"
-      ></iframe>
-    </div>
-    <a routerLink="/" class="bg-lime-600 hover:bg-lime-500 text-white font-bold py-1 px-2 rounded text-sm transition-colors shadow-lg hover:shadow-lime-500/25"> HOME </a>
-  </div>
-</div>
 
-<!-- Game Rules Modal -->
+  <div class="game-header-actions">
+    <!-- GitHub Star 只在首頁（showStar）；窄的時候只留圖示，名稱看 aria-label。不顯示星數，也不載第三方的 iframe -->
+    @if (showStar()) {
+    <a
+      class="btn btn--wood star-btn"
+      href="https://github.com/mtwmt/game"
+      target="_blank"
+      rel="noopener"
+      aria-label="Star：到 GitHub 給這個專案星星（在新分頁開啟）"
+    >
+      <app-icon name="github" />
+      <span class="star-label" aria-hidden="true">Star</span>
+    </a>
+    }
+    <!-- 贊助鈕（首頁與遊戲頁都有）：首頁在 Star 右邊，遊戲頁在首頁鈕左邊（首頁鈕維持最右）
+         字依標題列寬切換：「請我喝杯咖啡」→「贊助」→ 只留杯子；兩段字都 aria-hidden，名稱看 aria-label -->
+    <a
+      class="btn sponsor-btn"
+      [attr.href]="sponsor.href"
+      [attr.target]="sponsor.target"
+      [attr.rel]="sponsor.rel"
+      [attr.aria-label]="sponsor.label"
+    >
+      <app-icon name="cup" />
+      <span class="sponsor-label sponsor-label--long" aria-hidden="true">{{ sponsor.title }}</span>
+      <span class="sponsor-label sponsor-label--short" aria-hidden="true">{{ sponsor.shortTitle }}</span>
+    </a>
+    @if (showHome()) {
+    <a routerLink="/" class="btn btn--wood" aria-label="首頁">
+      <app-icon name="home" />
+      <span class="home-label" aria-hidden="true">首頁</span>
+    </a>
+    }
+  </div>
+</header>
+
+<!-- 遊戲規則 -->
 <app-modal
   [isOpen]="isGameRulesModalOpen() && !!gameRules()"
   [title]="gameRules()?.title || ''"
-  [type]="'card'"
-  [hasFooter]="true"
   size="sm"
   (close)="closeGameRulesModal()"
 >
   @if (gameRules()) {
-  <ul class="space-y-3 text-sm">
+  <ol class="rules">
     @for (rule of gameRules()!.rules; track $index) {
-    <li class="flex gap-3">
-      <span class="text-lime-400 font-bold min-w-[1.5rem]">{{ $index + 1 }}.</span>
-      <span class="text-neutral-200">{{ rule }}</span>
+    <li>
+      <span class="rules-index">{{ $index + 1 }}.</span>
+      <span>{{ rule }}</span>
     </li>
     }
-  </ul>
+  </ol>
   }
-
-  <div slot="footer">
-    <p class="text-xs text-neutral-500">祝你遊戲愉快！</p>
-  </div>
 </app-modal>

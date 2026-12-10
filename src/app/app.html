@@ -1,14 +1,13 @@
-<div class="flex flex-col items-center px-2 py-4 min-h-screen bg-stone-900">
-  <div class="h-full w-full">
-    <!-- <app-guideline /> -->
+<div class="shell flex min-h-dvh flex-col px-[var(--page-pad-x)] pt-[var(--page-pad-top)]">
+  <div class="w-full flex-1">
     <router-outlet />
   </div>
 
-  <footer class="text-xs text-lime-600 text-center">
-    <p class="p-4 text-right text-xs">
-      Copyright © 2025-{{ year }}
-      <a href="https://mtwmt.com/" target="_blank" class="mx-1 underline">Mandy</a>. All rights
-      reserved. Build with Angular
+  <footer class="site-footer">
+    <p>
+      © 2025–{{ year }}
+      <a href="https://mtwmt.com/" target="_blank" rel="noopener">Mandy</a>
     </p>
+    <p>以 Angular 製作</p>
   </footer>
 </div>

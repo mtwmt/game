@@ -110,6 +110,7 @@ export const GAME_CONFIG = {
   initialSnakeLength: 1,      // 初始蛇身長度
   scorePerFood: 10,           // 每個食物的分數
   minSwipeDistance: 30,       // 最小滑動距離 (觸控控制)
+  directionQueueSize: 2,      // 最多先記幾個還沒走的轉向
 } as const;
 
 export const INITIAL_POSITIONS = {
@@ -211,8 +212,8 @@ export class SnakeService {
 
 **狀態更新流程：**
 
-1. 使用者輸入 → `setDirection()`
-2. Timer tick → `moveSnake()`
+1. 使用者輸入 → `setDirection()`：放進方向佇列（和佇列最後一個或目前走向比較，相同或反向就忽略）
+2. Timer tick → `moveSnake()`：每一步從佇列取一個方向，同一步內連按兩鍵會分兩步走；暫停時丟掉還沒走的轉向
 3. 執行移動邏輯 → `SnakeLogic.executeMove()`
 4. 更新狀態 → `gameState.update()`
 5. Component 自動重新渲染 (OnPush + Signals)
@@ -246,11 +247,14 @@ class Snake {
 
   // 遊戲控制
   protected changeDirection(newDirection: Direction)
+  protected onMainAction()   // 開始／暫停／繼續／再玩一次
   protected togglePause()
   protected resetGame()
 
-  // UI 工具
-  protected getCellClass(x: number, y: number): string
+  // 觸控滑動
+  protected onTouchStart(event: TouchEvent)
+  protected onTouchMove(event: TouchEvent)
+  protected onTouchEnd(event: TouchEvent)
 }
 ```
 
@@ -262,6 +266,10 @@ protected readonly score = computed(() => this.gameState().score);
 protected readonly gameOver = computed(() =>
   SnakeValidation.isGameOver(this.gameState().gameStatus)
 );
+// 每一格的狀態：empty／food／body／head／crash（crash 畫成叉，和方塊食物區分）
+protected readonly cells = computed<CellState[]>(() => ...);
+// 狀態列中間按鈕的圖示與文字
+protected readonly mainAction = computed(() => ...);
 ```
 
 所有顯示資料都從 `gameState` 自動衍生，確保 UI 與狀態同步。
@@ -272,12 +280,18 @@ protected readonly gameOver = computed(() =>
 
 - **方向鍵 (↑↓←→)** - 控制蛇的移動方向
 - **空白鍵** - 開始/暫停/繼續/重新開始
+- 切到別的分頁、或打開遊戲規則時自動暫停，回來後按繼續（規則開著時遊戲不接鍵盤，空白鍵留給彈窗的關閉鈕）
+
+### 速度與紀錄
+
+- 起始每步 150ms，每吃 5 個食物快 10ms，最快 70ms（`getGameSpeed(score)`，`utils/snake-config.ts`）；速度變化時重設計時器
+- 撞到時以 `recordOnFinish()` 交出分數，訊息列顯示「新紀錄！」或「最高 N」
 
 ### 觸控控制
 
 - **滑動** - 在棋盤上滑動控制方向
-- **方向按鈕** - 點擊螢幕上的方向按鈕
-- **功能按鈕** - 開始、暫停、重新開始
+- **方向鍵盤** - 手機上棋盤下方的十字方向按鈕
+- **主按鈕** - 狀態列中間，依狀態顯示開始／暫停／繼續／再玩一次
 
 ## 遊戲規則
 

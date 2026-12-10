@@ -240,8 +240,9 @@ export class PetMatchLogic {
     return null;
   }
 
-  getElapsedTime(startTime: number): number {
-    return Math.floor((Date.now() - startTime) / 1000);
+  /** 從 startTime 到 now 過了幾秒；系統時鐘往回調時不會是負的（比照踩地雷的 elapsedSeconds） */
+  getElapsedTime(startTime: number, now = Date.now()): number {
+    return Math.max(0, Math.floor((now - startTime) / 1000));
   }
 
   formatTime(seconds: number): string {
