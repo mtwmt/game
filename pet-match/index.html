@@ -3,7 +3,7 @@
     <title>寵物連連看 | 線上小遊戲中心 - 免費經典遊戲合集</title>
     <base href="/game/">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="description" content="可愛寵物連連看遊戲！找出相同的寵物圖案,用不超過3次轉彎的線連接消除。支援多種關卡和重力補位效果,考驗你的眼力和策略。免費線上玩,支援手機電腦！">
+    <meta name="description" content="可愛寵物連連看遊戲！找出相同的寵物圖案，用最多 2 個轉彎的線連接消除。支援多種關卡和重力補位效果，考驗你的眼力和策略。免費線上玩，支援手機電腦！">
     <meta name="keywords" content="連連看,寵物連連看,益智遊戲,配對遊戲,消除遊戲,免費遊戲,線上遊戲,Match Game">
     <meta name="author" content="Game Hub">
     <meta name="robots" content="index, follow">
@@ -13,7 +13,7 @@
     <meta property="og:type" content="game">
     <meta property="og:url" content="https://mtwmt.com/game/pet-match">
     <meta property="og:title" content="寵物連連看">
-    <meta property="og:description" content="可愛寵物連連看遊戲！找出相同的寵物圖案,用不超過3次轉彎的線連接消除。支援多種關卡和重力補位效果,考驗你的眼力和策略。免費線上玩,支援手機電腦！">
+    <meta property="og:description" content="可愛寵物連連看遊戲！找出相同的寵物圖案，用最多 2 個轉彎的線連接消除。支援多種關卡和重力補位效果，考驗你的眼力和策略。免費線上玩，支援手機電腦！">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="線上小遊戲中心 - 免費經典遊戲合集">
 
@@ -21,7 +21,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://mtwmt.com/game/">
     <meta name="twitter:title" content="寵物連連看">
-    <meta name="twitter:description" content="可愛寵物連連看遊戲！找出相同的寵物圖案,用不超過3次轉彎的線連接消除。支援多種關卡和重力補位效果,考驗你的眼力和策略。免費線上玩,支援手機電腦！">
+    <meta name="twitter:description" content="可愛寵物連連看遊戲！找出相同的寵物圖案，用最多 2 個轉彎的線連接消除。支援多種關卡和重力補位效果，考驗你的眼力和策略。免費線上玩，支援手機電腦！">
 
     <!-- PWA 相關 -->
     <meta name="theme-color" content="#000000">
@@ -42,14 +42,382 @@
 
       gtag('config', 'G-N8NEZBWT3S');
     </script>
-  <link rel="stylesheet" href="styles-PIGTEVPP.css"><meta property="og:image" content="https://mtwmt.com/game/assets/og-image.png"><meta property="og:image:alt" content="寵物連連看"><meta name="twitter:image" content="https://mtwmt.com/game/assets/og-image.png"><meta name="twitter:image:alt" content="寵物連連看"><meta name="twitter:site" content="@gamehub"><meta name="twitter:creator" content="@gamehub"></head>
+  <link rel="stylesheet" href="styles-QCOJYOQI.css"><style ng-app-id="ng">
+.site-footer[_ngcontent-ng-c725577507] {
+  padding-block: 24px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-chalk-faint);
+}
+.site-footer[_ngcontent-ng-c725577507]   a[_ngcontent-ng-c725577507] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.site-footer[_ngcontent-ng-c725577507]   a[_ngcontent-ng-c725577507]:hover {
+  color: var(--color-chalk);
+}
+.shell[_ngcontent-ng-c725577507]:has(.frame)   .site-footer[_ngcontent-ng-c725577507] {
+  display: none;
+}</style><style ng-app-id="ng">
+[_nghost-ng-c2181939639] {
+  display: block;
+}
+.layout[_ngcontent-ng-c2181939639] {
+  --cell: min( 44px, calc((var(--viewport-w) - var(--fit-x)) / var(--cols)), calc((100dvh - var(--fit-y) - 3 * (var(--control-h) + var(--frame-gap)) - 0px) / var(--rows)) );
+}
+@media (min-width: 640px) {
+  .layout[_ngcontent-ng-c2181939639] {
+    --cell: min( 44px, calc((var(--viewport-w) - var(--fit-x)) / var(--cols)), calc((100dvh - var(--fit-y) - 3 * (var(--control-h) + var(--frame-gap)) - calc(8px + var(--frame-gap))) / var(--rows)) );
+  }
+}
+.controls[_ngcontent-ng-c2181939639] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (min-width: 640px) {
+  .controls[_ngcontent-ng-c2181939639] {
+    display: flex;
+  }
+}
+@media (max-width: 399px) {
+  .status[_ngcontent-ng-c2181939639] {
+    gap: 4px;
+  }
+  .status[_ngcontent-ng-c2181939639]   .counter-group[_ngcontent-ng-c2181939639] {
+    gap: 4px;
+  }
+  .status[_ngcontent-ng-c2181939639]   .counter[_ngcontent-ng-c2181939639] {
+    padding-inline: 6px;
+  }
+}
+.timebar[_ngcontent-ng-c2181939639] {
+  border: 2px solid;
+  border-color: var(--color-wood-lo) var(--color-wood-hi) var(--color-wood-hi) var(--color-wood-lo);
+  display: none;
+  height: 8px;
+  background: var(--color-led-bg);
+}
+.timebar[_ngcontent-ng-c2181939639]   span[_ngcontent-ng-c2181939639] {
+  display: block;
+  width: calc(var(--progress) * 100%);
+  height: 100%;
+  background: var(--color-honey);
+  transition: width 1s linear;
+}
+@media (min-width: 640px) {
+  .timebar[_ngcontent-ng-c2181939639] {
+    display: block;
+  }
+}
+.timebar--low[_ngcontent-ng-c2181939639]   span[_ngcontent-ng-c2181939639] {
+  background: var(--color-cinnabar);
+}
+.time-counter[_ngcontent-ng-c2181939639] {
+  position: relative;
+}
+@media (max-width: 639px) {
+  .time-counter[_ngcontent-ng-c2181939639]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: calc(var(--progress) * 100%);
+    height: 3px;
+    background: currentColor;
+    transition: width 1s linear;
+  }
+}
+.time-counter--low[_ngcontent-ng-c2181939639] {
+  color: var(--color-cinnabar-soft);
+}
+.board-well[_ngcontent-ng-c2181939639] {
+  align-self: center;
+  max-width: 100%;
+  background: var(--color-grid);
+}
+.board[_ngcontent-ng-c2181939639] {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-auto-rows: var(--cell);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tile[_ngcontent-ng-c2181939639] {
+  background: var(--color-sand);
+  box-shadow: inset 2px 2px 0 var(--color-sand-hi), inset -2px -2px 0 var(--color-sand-lo);
+  display: grid;
+  place-items: center;
+  margin: 1px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.tile[_ngcontent-ng-c2181939639]:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -4px;
+}
+.tile[_ngcontent-ng-c2181939639]   app-pet-icon[_ngcontent-ng-c2181939639] {
+  width: 70%;
+  height: 70%;
+}
+.tile[_ngcontent-ng-c2181939639]:hover:not(:disabled) {
+  background: var(--color-sand-hover);
+}
+.tile[_ngcontent-ng-c2181939639]:disabled {
+  cursor: default;
+}
+.tile--empty[_ngcontent-ng-c2181939639] {
+  background: none;
+  box-shadow: none;
+  cursor: default;
+}
+.tile--selected[_ngcontent-ng-c2181939639], 
+.tile--selected[_ngcontent-ng-c2181939639]:hover:not(:disabled) {
+  box-shadow: inset 2px 2px 0 var(--color-sand-lo), inset -2px -2px 0 var(--color-sand-hi);
+  background: var(--color-paper);
+  outline: 2px solid var(--color-ink);
+  outline-offset: -5px;
+}
+.tile--hint[_ngcontent-ng-c2181939639] {
+  position: relative;
+}
+.tile--hint[_ngcontent-ng-c2181939639]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 2px dashed var(--color-cinnabar);
+  pointer-events: none;
+  animation: _ngcontent-ng-c2181939639_hint-blink 0.5s steps(1) 4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile--hint[_ngcontent-ng-c2181939639]::after {
+    animation: none;
+  }
+}
+.tile.tile--hint.tile--selected[_ngcontent-ng-c2181939639], 
+.tile.tile--hint[_ngcontent-ng-c2181939639]:focus-visible {
+  outline-offset: -2px;
+}
+.tile--hint-again[_ngcontent-ng-c2181939639]::after {
+  animation-name: _ngcontent-ng-c2181939639_hint-blink-again;
+}
+@keyframes _ngcontent-ng-c2181939639_hint-blink {
+  50% {
+    border-color: transparent;
+  }
+}
+@keyframes _ngcontent-ng-c2181939639_hint-blink-again {
+  50% {
+    border-color: transparent;
+  }
+}
+.path[_ngcontent-ng-c2181939639] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.path[_ngcontent-ng-c2181939639]   polyline[_ngcontent-ng-c2181939639] {
+  fill: none;
+  stroke: var(--color-cinnabar);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}</style><style ng-app-id="ng">
+[_nghost-ng-c2182526315] {
+  display: block;
+}
+.game-header[_ngcontent-ng-c2182526315] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--control-h);
+  container: game-header/inline-size;
+}
+.game-header-title[_ngcontent-ng-c2182526315] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.game-header-title[_ngcontent-ng-c2182526315]   .btn[_ngcontent-ng-c2182526315] {
+  flex-shrink: 0;
+}
+.game-header-title[_ngcontent-ng-c2182526315]   h1[_ngcontent-ng-c2182526315] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-chalk);
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .game-header-title[_ngcontent-ng-c2182526315]   h1[_ngcontent-ng-c2182526315] {
+    font-size: 22px;
+  }
+}
+.game-header-actions[_ngcontent-ng-c2182526315] {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+.star-btn[_ngcontent-ng-c2182526315] {
+  margin-right: 8px;
+}
+.sponsor-btn[_ngcontent-ng-c2182526315] {
+  background: var(--color-wood);
+  box-shadow: inset 3px 3px 0 var(--color-honey), inset -3px -3px 0 var(--color-honey-lo);
+  color: var(--color-honey);
+  --icon-accent: var(--color-honey-hi);
+}
+.sponsor-btn[_ngcontent-ng-c2182526315]:focus-visible {
+  outline: 2px solid var(--color-chalk);
+  outline-offset: 2px;
+}
+.sponsor-btn[_ngcontent-ng-c2182526315]:hover {
+  background: var(--color-wood-hover);
+}
+.sponsor-btn[_ngcontent-ng-c2182526315]:active {
+  box-shadow: inset 3px 3px 0 var(--color-honey-lo), inset -3px -3px 0 var(--color-honey);
+}
+.sponsor-label--short[_ngcontent-ng-c2182526315] {
+  display: none;
+}
+@container game-header (width < 368px) {
+  .home-label[_ngcontent-ng-c2182526315] {
+    display: none;
+  }
+}
+@container game-header (width < 332px) {
+  .sponsor-label--long[_ngcontent-ng-c2182526315], 
+   .star-label[_ngcontent-ng-c2182526315] {
+    display: none;
+  }
+  .sponsor-label--short[_ngcontent-ng-c2182526315] {
+    display: inline;
+  }
+}
+@container game-header (width < 276px) {
+  .sponsor-label--short[_ngcontent-ng-c2182526315] {
+    display: none;
+  }
+}
+.rules[_ngcontent-ng-c2182526315] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rules[_ngcontent-ng-c2182526315]   li[_ngcontent-ng-c2182526315] {
+  display: flex;
+  gap: 8px;
+}
+.rules-index[_ngcontent-ng-c2182526315] {
+  min-width: 1.5em;
+  font-weight: 700;
+  color: var(--color-wood-hi);
+}</style><style ng-app-id="ng">
+[_nghost-ng-c4287818829]   svg[_ngcontent-ng-c4287818829] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}</style><style ng-app-id="ng">
+[_nghost-ng-c1329830706] {
+  display: contents;
+}
+.modal[_ngcontent-ng-c1329830706] {
+  background: var(--color-wood);
+  border: 3px solid;
+  border-color: var(--color-wood-hi) var(--color-wood-lo) var(--color-wood-lo) var(--color-wood-hi);
+  flex-direction: column;
+  gap: 8px;
+  width: min(28rem, 100vw - 24px);
+  max-width: none;
+  max-height: 85dvh;
+  margin: auto;
+  padding: 8px;
+  overflow: visible;
+  color: inherit;
+  outline: none;
+}
+.modal[open][_ngcontent-ng-c1329830706] {
+  display: flex;
+}
+.modal[_ngcontent-ng-c1329830706]::backdrop {
+  background: rgba(20, 15, 12, 0.72);
+}
+.modal--md[_ngcontent-ng-c1329830706] {
+  width: min(36rem, 100vw - 24px);
+}
+.modal-header[_ngcontent-ng-c1329830706] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 4px;
+}
+.modal-header[_ngcontent-ng-c1329830706]   h2[_ngcontent-ng-c1329830706] {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-chalk);
+}
+.modal-body[_ngcontent-ng-c1329830706] {
+  border: 3px solid;
+  border-color: var(--color-wood-lo) var(--color-wood-hi) var(--color-wood-hi) var(--color-wood-lo);
+  height: var(--modal-body-height, auto);
+  max-height: 70dvh;
+  overflow-y: auto;
+  scroll-padding-top: var(--modal-scroll-pad-top, 0px);
+  --modal-body-pad: 16px;
+  padding: var(--modal-body-pad);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.modal-body[_ngcontent-ng-c1329830706]:focus-visible {
+  outline: 2px solid var(--color-honey);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .modal[_ngcontent-ng-c1329830706], 
+   .modal[_ngcontent-ng-c1329830706]::backdrop {
+    animation: _ngcontent-ng-c1329830706_modal-fade-in 120ms ease-out;
+  }
+}
+@keyframes _ngcontent-ng-c1329830706_modal-fade-in {
+  from {
+    opacity: 0;
+  }
+}</style><meta property="og:image" content="https://mtwmt.com/game/assets/og-image.png"><meta property="og:image:alt" content="寵物連連看"><meta name="twitter:image" content="https://mtwmt.com/game/assets/og-image.png"><meta name="twitter:image:alt" content="寵物連連看"><meta name="twitter:site" content="@gamehub"><meta name="twitter:creator" content="@gamehub"></head>
   <body><!--nghm--><script type="text/javascript" id="ng-event-dispatch-contract">(()=>{function p(t,n,r,o,e,i,f,m){return{eventType:t,event:n,targetElement:r,eic:o,timeStamp:e,eia:i,eirp:f,eiack:m}}function u(t){let n=[],r=e=>{n.push(e)};return{c:t,q:n,et:[],etc:[],d:r,h:e=>{r(p(e.type,e,e.target,t,Date.now()))}}}function s(t,n,r){for(let o=0;o<n.length;o++){let e=n[o];(r?t.etc:t.et).push(e),t.c.addEventListener(e,t.h,r)}}function c(t,n,r,o,e=window){let i=u(t);e._ejsas||(e._ejsas={}),e._ejsas[n]=i,s(i,r),s(i,o,!0)}window.__jsaction_bootstrap=c;})();
-</script><script>window.__jsaction_bootstrap(document.body,"ng",["click"],[]);</script>
-    <app-root ng-version="20.3.1" ngh="3" ng-server-context="ssg"><div class="flex flex-col items-center px-2 py-4 min-h-screen bg-stone-900"><div class="h-full w-full"><router-outlet></router-outlet><app-pet-match ngh="2"><div class="w-full max-w-sm mx-auto flex flex-col"><header class="mb-2 flex flex-col gap-3 items-stretch"><app-game-header title="寵物連連看" ngh="1"><div class="flex justify-between items-center"><div class="flex items-center gap-3"><h1 class="text-center text-2xl font-bold tracking-wider text-lime-400 drop-shadow"> 寵物連連看 </h1><button title="查看遊戲規則" class="text-lime-600 hover:text-lime-400 transition-colors p-1 rounded-full hover:bg-lime-600/10" jsaction="click:;"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></button><!----></div><div class="flex items-center"><div class="flex items-center"><iframe src="https://ghbtns.com/github-btn.html?user=mtwmt&amp;repo=game&amp;type=star&amp;count=true" frameborder="0" scrolling="0" width="90" height="20" title="GitHub Star"></iframe></div><a routerlink="/" class="bg-lime-600 hover:bg-lime-500 text-white font-bold py-1 px-2 rounded text-sm transition-colors shadow-lg hover:shadow-lime-500/25" href="/game/" jsaction="click:;"> HOME </a></div></div><app-modal size="sm" ngh="0"><!----></app-modal></app-game-header><div class="flex gap-2"><!----><button class="h-12 w-1/3 rounded-md bg-lime-700 border border-lime-500 text-lime-50 font-semibold text-base shadow hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-lime-300" jsaction="click:;"> 新遊戲 </button><!----><button class="h-12 w-1/3 rounded-md border font-medium shadow focus:outline-none focus:ring-2 bg-zinc-800 border-zinc-600 text-lime-200 hover:bg-zinc-700 focus:ring-lime-300" title="重新洗牌所有方塊 (剩餘: 5)" jsaction="click:;"> 重排 (<span>0/5</span>) </button><button class="h-12 w-1/3 rounded-md border font-medium shadow focus:outline-none focus:ring-2 bg-emerald-700 border-emerald-500 text-emerald-50 hover:bg-emerald-600 focus:ring-emerald-300" title="顯示一個可配對的提示 (剩餘: 5)" jsaction="click:;"> 提示 (<span>0/5</span>) </button></div><div class="flex flex-col gap-2"><div class="flex items-center gap-1 justify-center flex-wrap bg-neutral-900/70 rounded-md p-2 border border-neutral-700"><div class="border border-cyan-400 bg-cyan-400/20 px-2 py-1 text-cyan-300 font-bold hover:bg-cyan-400/30 transition"><div class="text-cyan-400 text-xs">關卡</div><div class="text-center text-xs">1</div></div><div class="border border-lime-400 bg-lime-400/20 px-2 py-1 text-lime-300 font-bold hover:bg-lime-400/30 transition"><div class="text-lime-400 text-xs">分數</div><div class="text-center text-xs">0</div></div><div class="border border-yellow-400 bg-yellow-400/20 px-2 py-1 text-yellow-300 font-bold hover:bg-yellow-400/30 transition"><div class="text-yellow-400 text-xs">移動</div><div class="text-center text-xs">0</div></div><div class="border border-orange-400 bg-orange-400/20 px-2 py-1 text-orange-300 font-bold hover:bg-orange-400/30 transition"><div class="text-orange-400 text-xs">剩餘</div><div class="text-center text-xs">140</div></div><div class="text-center border border-purple-400 bg-purple-400/20 px-1 py-1 text-purple-300 font-bold hover:bg-purple-400/30 transition w-16"><div class="text-purple-400 text-xs">已選</div><div class="text-center text-xs flex gap-1 justify-center h-4 items-center overflow-hidden"><!----><span class="text-neutral-500 text-xs leading-none">點擊寵物</span><!----></div></div><div class="w-full mt-2 h-2 bg-neutral-700/80 rounded overflow-hidden relative"><div class="h-full bg-gradient-to-r transition-all duration-300 from-lime-500 to-lime-300" style="width: 100%;"></div><span class="absolute inset-0 text-[9px] tracking-wide font-semibold flex items-center justify-center select-none transition-colors duration-300 text-neutral-900/90"> 00:00 / 05:00 </span></div></div></div></header><main class="flex justify-center"><div class="relative inline-block"><div class="inline-grid gap-[1px] p-2 bg-lime-900/40 border border-lime-800 rounded touch-none select-none" style="grid-template-columns: repeat(14, 48px;"><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><!----><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><!----><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><!----><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><!----><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><!----><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><!----><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><!----><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><!----><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-yellow-400 to-yellow-600 border-yellow-300" jsaction="click:;"><span class="select-none pointer-events-none">🐹</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-purple-400 to-purple-600 border-purple-300" jsaction="click:;"><span class="select-none pointer-events-none">🐰</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><!----><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-teal-400 to-teal-600 border-teal-300" jsaction="click:;"><span class="select-none pointer-events-none">🐵</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-amber-600 to-amber-800 border-amber-400" jsaction="click:;"><span class="select-none pointer-events-none">🐻</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-green-400 to-green-600 border-green-300" jsaction="click:;"><span class="select-none pointer-events-none">🐸</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-rose-400 to-rose-600 border-rose-300" jsaction="click:;"><span class="select-none pointer-events-none">🐷</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-orange-400 to-orange-600 border-orange-300" jsaction="click:;"><span class="select-none pointer-events-none">🦊</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-blue-400 to-blue-600 border-blue-300" jsaction="click:;"><span class="select-none pointer-events-none">🐶</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-violet-400 to-violet-600 border-violet-300" jsaction="click:;"><span class="select-none pointer-events-none">🦋</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-slate-400 to-slate-600 border-slate-300" jsaction="click:;"><span class="select-none pointer-events-none">🐼</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-pink-400 to-pink-600 border-pink-300" jsaction="click:;"><span class="select-none pointer-events-none">🐱</span><!----></div><div class="w-12 h-12 rounded-lg relative bg-gradient-to-br border-2 cursor-pointer flex items-center justify-center text-2xl from-gray-400 to-gray-600 border-gray-300" jsaction="click:;"><span class="select-none pointer-events-none">🐭</span><!----></div><!----><!----></div><!----><app-modal ngh="0"><!----></app-modal><app-modal ngh="0"><!----></app-modal></div></main></div></app-pet-match><!----></div><footer class="text-xs text-lime-600 text-center"><p class="p-4 text-right text-xs"> Copyright © 2025-2025 <a href="https://mtwmt.com/" target="_blank" class="mx-1 underline">Mandy</a>. All rights reserved. Build with Angular </p></footer></div></app-root>
-  <link rel="modulepreload" href="chunk-MNGWSI5C.js"><script src="polyfills-5CFQRCPP.js" type="module"></script><script src="main-LVQTZCL5.js" type="module"></script>
-<link rel="modulepreload" href="chunk-RGNGXH3Z.js">
-<link rel="modulepreload" href="chunk-VG63EWTW.js">
-<link rel="modulepreload" href="chunk-XRIMUZWK.js">
+</script><script>window.__jsaction_bootstrap(document.body,"ng",["visibilitychange","click","keydown","focusin","focusout","pointerdown"],[]);</script>
+    <app-root ng-version="22.3.2" _nghost-ng-c725577507="" ngh="8" ng-server-context="ssg"><div _ngcontent-ng-c725577507="" class="shell flex min-h-dvh flex-col px-[var(--page-pad-x)] pt-[var(--page-pad-top)]"><div _ngcontent-ng-c725577507="" class="w-full flex-1"><router-outlet _ngcontent-ng-c725577507=""></router-outlet><app-pet-match _nghost-ng-c2181939639="" ngh="7"><div _ngcontent-ng-c2181939639="" class="layout mx-auto flex w-full max-w-[max(24rem,calc(var(--cols)*var(--cell)+36px))] flex-col gap-[var(--stack-gap)]" style="--cols: 14; --rows: 10;"><app-game-header _ngcontent-ng-c2181939639="" title="寵物連連看" _nghost-ng-c2182526315="" ngh="4"><header _ngcontent-ng-c2182526315="" class="game-header"><div _ngcontent-ng-c2182526315="" class="game-header-title"><h1 _ngcontent-ng-c2182526315="">寵物連連看</h1><button _ngcontent-ng-c2182526315="" type="button" aria-label="遊戲規則" title="遊戲規則" class="btn btn--wood btn--icon" jsaction="click:;"><app-icon _ngcontent-ng-c2182526315="" name="help" class="inline-block size-[1em] shrink-0 align-middle" _nghost-ng-c4287818829="" ngh="0"><svg _ngcontent-ng-c4287818829="" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><!----><!----><!----><!----><!----><!----><!----><path _ngcontent-ng-c4287818829="" d="M5.6 5.8a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></path><circle _ngcontent-ng-c4287818829="" cx="8" cy="13" r="1.2" fill="currentColor"></circle><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----></svg></app-icon></button><!----></div><div _ngcontent-ng-c2182526315="" class="game-header-actions"><!----><a _ngcontent-ng-c2182526315="" class="btn sponsor-btn" href="https://payment.ecpay.com.tw/QuickCollect/PayData?%2bDPYp4kdkvngewwp7LwqtN30JIC2JQtzCRNKivpV29g%3d" target="_blank" rel="noopener noreferrer" aria-label="請我喝杯咖啡：前往綠界隨喜贊助，可自行填寫贊助金額（在新分頁開啟）"><app-icon _ngcontent-ng-c2182526315="" name="cup" class="inline-block size-[1em] shrink-0 align-middle" _nghost-ng-c4287818829="" ngh="1"><svg _ngcontent-ng-c4287818829="" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><g _ngcontent-ng-c4287818829="" transform="translate(1 0) scale(0.1666667) translate(-26 -14)"><path _ngcontent-ng-c4287818829="" d="M33 46h51v23c0 17-11 29-26 29S33 86 33 69V46z" fill="currentColor"></path><path _ngcontent-ng-c4287818829="" d="M79 51h8c14 0 20 7 20 18s-7 18-22 18h-8v-10h7c8 0 12-3 12-8s-4-8-12-8h-5V51z" fill="currentColor"></path><rect _ngcontent-ng-c4287818829="" x="28" y="103" width="70" height="5" fill="currentColor"></rect><path _ngcontent-ng-c4287818829="" d="M45 24h5v16h-5zM59 18h5v22h-5zM73 25h5v15h-5z" fill="var(--icon-accent, currentColor)"></path></g><!----><!----><!----></svg></app-icon><span _ngcontent-ng-c2182526315="" aria-hidden="true" class="sponsor-label sponsor-label--long">請我喝杯咖啡</span><span _ngcontent-ng-c2182526315="" aria-hidden="true" class="sponsor-label sponsor-label--short">贊助</span></a><a _ngcontent-ng-c2182526315="" routerlink="/" aria-label="首頁" class="btn btn--wood" href="/game/" jsaction="click:;"><app-icon _ngcontent-ng-c2182526315="" name="home" class="inline-block size-[1em] shrink-0 align-middle" _nghost-ng-c4287818829="" ngh="2"><svg _ngcontent-ng-c4287818829="" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><!----><!----><!----><!----><!----><!----><path _ngcontent-ng-c4287818829="" d="M2 7.6 8 2.4l6 5.2M3.8 6.4V13.6h3V10h2.4v3.6h3V6.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"></path><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----></svg></app-icon><span _ngcontent-ng-c2182526315="" aria-hidden="true" class="home-label">首頁</span></a><!----></div></header><app-modal _ngcontent-ng-c2182526315="" size="sm" _nghost-ng-c1329830706="" ngh="3"><!----></app-modal></app-game-header><section _ngcontent-ng-c2181939639="" aria-label="寵物連連看" class="frame"><div _ngcontent-ng-c2181939639="" class="controls"><button _ngcontent-ng-c2181939639="" type="button" class="btn btn--secondary" jsaction="click:;">新遊戲</button><button _ngcontent-ng-c2181939639="" type="button" class="btn btn--secondary" disabled="" aria-label="重排，剩 5 次" jsaction="click:;"><app-icon _ngcontent-ng-c2181939639="" name="shuffle" class="inline-block size-[1em] shrink-0 align-middle" _nghost-ng-c4287818829="" ngh="5"><svg _ngcontent-ng-c4287818829="" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><g _ngcontent-ng-c4287818829="" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path _ngcontent-ng-c4287818829="" d="M2 4.5h2.6c3.4 0 3.4 7 6.8 7H14M2 11.5h2.6c1.3 0 2-1 2.6-2.2M9.4 6.7c.6-1.2 1.3-2.2 2.6-2.2H14"></path><path _ngcontent-ng-c4287818829="" d="M12 2.6 14 4.5 12 6.4M12 9.6l2 1.9-2 1.9"></path></g><!----><!----><!----><!----><!----><!----><!----></svg></app-icon> 重排 <span _ngcontent-ng-c2181939639="" class="btn-count">5</span></button><button _ngcontent-ng-c2181939639="" type="button" class="btn btn--secondary" disabled="" aria-label="提示，剩 5 次" jsaction="click:;"><app-icon _ngcontent-ng-c2181939639="" name="hint" class="inline-block size-[1em] shrink-0 align-middle" _nghost-ng-c4287818829="" ngh="6"><svg _ngcontent-ng-c4287818829="" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><!----><path _ngcontent-ng-c4287818829="" d="M8 1.8a4.2 4.2 0 0 0-2.4 7.6c.5.4.8.9.8 1.5v.6h3.2v-.6c0-.6.3-1.1.8-1.5A4.2 4.2 0 0 0 8 1.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path _ngcontent-ng-c4287818829="" d="M6.2 13.4h3.6M6.8 15h2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path><!----><!----><!----><!----><!----><!----></svg></app-icon> 提示 <span _ngcontent-ng-c2181939639="" class="btn-count">5</span></button></div><div _ngcontent-ng-c2181939639="" class="status"><span _ngcontent-ng-c2181939639="" class="counter-group"> 關卡 <span _ngcontent-ng-c2181939639="" class="counter">1</span></span><span _ngcontent-ng-c2181939639="" class="counter-group"> 分數 <span _ngcontent-ng-c2181939639="" class="counter">0000</span></span><span _ngcontent-ng-c2181939639="" class="counter-group"> 時間 <span _ngcontent-ng-c2181939639="" class="counter time-counter" style="--progress: 1;" aria-label="剩餘時間 05:00"> 05:00 </span></span></div><div _ngcontent-ng-c2181939639="" aria-hidden="true" class="timebar"><span _ngcontent-ng-c2181939639="" style="--progress: 1;"></span></div><div _ngcontent-ng-c2181939639="" aria-live="polite" class="message"><span _ngcontent-ng-c2181939639="">點兩張相同的寵物。</span><!----></div><div _ngcontent-ng-c2181939639="" class="well board-well"><div _ngcontent-ng-c2181939639="" gridcell=".tile" gridexit=".message-actions .btn" class="board" jsaction="keydown:;focusin:;focusout:;"><!----><!----></div></div></section></div></app-pet-match><!----></div><footer _ngcontent-ng-c725577507="" class="site-footer"><p _ngcontent-ng-c725577507=""> © 2025–2026 <a _ngcontent-ng-c725577507="" href="https://mtwmt.com/" target="_blank" rel="noopener">Mandy</a></p><p _ngcontent-ng-c725577507="">以 Angular 製作</p></footer></div></app-root>
+  <script src="polyfills-LVNOU2XZ.js" type="module"></script><script src="main-SLM5UJHZ.js" type="module"></script>
+<link rel="modulepreload" href="chunk-CB20UnWx.js">
+<link rel="modulepreload" href="chunk-D6-RJ1Ef.js">
+<link rel="modulepreload" href="chunk-BGc6gu-G.js">
+<link rel="modulepreload" href="chunk-Dq0ZoNP2.js">
+<link rel="modulepreload" href="chunk-CFBCz-tf.js">
+<link rel="modulepreload" href="chunk-CKcsgGqx.js">
 
 
-<script id="ng-state" type="application/json">{"__nghData__":[{"t":{"0":"t1"},"c":{"0":[]}},{"t":{"4":"t0","11":"t2"},"c":{"4":[{"i":"t0","r":1}]},"d":[11,12,13,14]},{"t":{"4":"t9","5":"t10","42":"t11","43":"t12","52":"t13","53":"t16","69":"t17","70":"t18"},"c":{"4":[],"5":[{"i":"t10","r":1}],"42":[],"43":[{"i":"t12","r":1}],"52":[{"i":"t13","r":15,"t":{"1":"t14"},"c":{"1":[{"i":"t14","r":1,"t":{"1":"t15"},"c":{"1":[{"i":"t15","r":1}]},"x":14}]},"x":10}],"53":[]},"d":[55,56,57,58,59,60,61,62,63,64,66,67,68,69,70,71,72]},{"c":{"2":[{"i":"c3901377951","r":1}]}}]}</script></body></html>
+<script id="ng-state" type="application/json">{"__nghData__":[{"t":{"1":"t1","2":"t2","3":"t3","4":"t4","5":"t5","6":"t6","7":"t7","8":"t8","9":"t9","10":"t10","11":"t11","12":"t12","13":"t13","14":"t14","15":"t15","16":"t16","17":"t17","18":"t18"},"c":{"1":[],"2":[],"3":[],"4":[],"5":[],"6":[],"7":[],"8":[{"i":"t8","r":2}],"9":[],"10":[],"11":[],"12":[],"13":[],"14":[],"15":[],"16":[],"17":[],"18":[]}},{"t":{"1":"t1","2":"t2","3":"t3","4":"t4","5":"t5","6":"t6","7":"t7","8":"t8","9":"t9","10":"t10","11":"t11","12":"t12","13":"t13","14":"t14","15":"t15","16":"t16","17":"t17","18":"t18"},"c":{"1":[],"2":[],"3":[],"4":[],"5":[],"6":[],"7":[],"8":[],"9":[],"10":[],"11":[],"12":[],"13":[],"14":[],"15":[],"16":[{"i":"t16","r":1}],"17":[],"18":[]}},{"t":{"1":"t1","2":"t2","3":"t3","4":"t4","5":"t5","6":"t6","7":"t7","8":"t8","9":"t9","10":"t10","11":"t11","12":"t12","13":"t13","14":"t14","15":"t15","16":"t16","17":"t17","18":"t18"},"c":{"1":[],"2":[],"3":[],"4":[],"5":[],"6":[],"7":[{"i":"t7","r":1}],"8":[],"9":[],"10":[],"11":[],"12":[],"13":[],"14":[],"15":[],"16":[],"17":[],"18":[]}},{"t":{"0":"t21"},"c":{"0":[]}},{"t":{"4":"t0","6":"t19","13":"t20","15":"t22"},"c":{"4":[{"i":"t0","r":1}],"6":[],"13":[{"i":"t20","r":1}]},"d":[15]},{"t":{"1":"t1","2":"t2","3":"t3","4":"t4","5":"t5","6":"t6","7":"t7","8":"t8","9":"t9","10":"t10","11":"t11","12":"t12","13":"t13","14":"t14","15":"t15","16":"t16","17":"t17","18":"t18"},"c":{"1":[],"2":[],"3":[],"4":[],"5":[],"6":[],"7":[],"8":[],"9":[],"10":[],"11":[],"12":[{"i":"t12","r":1}],"13":[],"14":[],"15":[],"16":[],"17":[],"18":[]}},{"t":{"1":"t1","2":"t2","3":"t3","4":"t4","5":"t5","6":"t6","7":"t7","8":"t8","9":"t9","10":"t10","11":"t11","12":"t12","13":"t13","14":"t14","15":"t15","16":"t16","17":"t17","18":"t18"},"c":{"1":[],"2":[],"3":[],"4":[],"5":[],"6":[],"7":[],"8":[],"9":[],"10":[],"11":[],"12":[],"13":[{"i":"t13","r":2}],"14":[],"15":[],"16":[],"17":[],"18":[]}},{"t":{"34":"t23","38":"t24","39":"t25"},"c":{"34":[],"38":[],"39":[]}},{"c":{"2":[{"i":"c2181939639","r":1}]}}]}</script></body></html>

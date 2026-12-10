@@ -1,0 +1,79 @@
+﻿中國象棋殘局題庫：來源與授權
+
+本站中國象棋「殘局」模式「殺局」的 75 道題目不是本站原創，分兩部分、兩種授權：
+
+- 題目（局面、限制手數、主題、難度、出處）：取自 CCPD，CC BY 4.0
+- 答案樹（每一題的全部必勝變化）：由 xiangqi-coach 重建，MIT 授權
+
+原作者與 xiangqi-coach 的作者並未為本站或這份改編背書。
+以下標示只針對題庫資料，本站其他程式不在此範圍。
+
+另外，「得子」的題目只取用 CCPD 的局面，答案由本站自己計算，與 xiangqi-coach 無關，見最後的第三節。
+
+============================================================
+一、題目：Chinese Chess Practical Dataset (CCPD)
+============================================================
+
+Copyright (c) 2026 Yu-Han Tseng
+
+署名：Yu-Han Tseng and Bo-Nian Chen (2026), Chinese Chess Practical Dataset (CCPD)
+出處：https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset
+使用的版本：commit 368a47a947773dd8692c026e286dd19b6277b993
+授權：Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+本站對題目做的修改：
+
+1. 每一題只保留局面、限制手數、主題、難度、出處與 id，其他欄位不保留。
+2. 主題與難度的文字由簡體轉為繁體（例如「车马」改為「車馬」、「入门」改為「入門」）。
+3. 依限制手數與難度重新排序（一步殺、兩步殺、三步殺；同一組內依來源的難度評分 rating 由低到高）。
+4. 格式改寫成 TypeScript：局面只留 FEN 的棋子擺法，先走的一方另存成 first。
+
+局面本身沒有更動。
+
+============================================================
+二、答案樹：xiangqi-coach
+============================================================
+
+專案：https://github.com/Amadeus-ddc/xiangqi-coach
+檔案：server/ccpd-puzzles.json（版本 2026-10-12.1）
+xiangqi-coach 做的事：從 CCPD 的棋譜截取局面，以引擎用 AND/OR 窮舉重建每一題在限制手數內的全部必勝變化。
+本站的修改：每一條變化由著法陣列改寫成以空格分開的 ICCS 字串；著法內容沒有更動。
+
+MIT License
+
+Copyright (c) 2026 Amadeus and Xiangqi Coach contributors
+Copyright (c) 2026 XiangqiNotebook Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+============================================================
+三、「得子」題：局面取自 CCPD，答案由本站計算
+============================================================
+
+「得子」題的局面取自 CCPD（CC BY 4.0，同上方第一節的署名、版權行、版本與授權連結）：
+把 CCPD 內的實戰棋譜走到 source 欄寫的那一手（「檔案路徑#走了幾手」），截取當時的局面。
+
+本站對題目做的修改：
+
+1. 只保留局面（FEN 的棋子擺法）與先走的一方，並記下出處（檔案路徑與手數）。
+2. 「得子」的條件、題目的主題與難度、得到的子（gain）都是本站自己標示的，不是 CCPD 的內容。
+3. 答案（每一題的全部達標變化）由本站以自己的規則程式窮舉計算，沒有使用 xiangqi-coach 或任何外部引擎、外部答案。
+
+原作者並未為本站或這份改編背書。
