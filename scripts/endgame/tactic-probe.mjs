@@ -1,11 +1,9 @@
 // 得子題量測：從 CCPD 小資料夾挑候選、跑解題器，列出每題的解法條數、位元組與時間
 //   node scripts/endgame/tactic-probe.mjs [資料夾名，預設 中局] [最多局數，預設 300]
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { loadModule, pgnFiles } from './ccpd-scan.mjs';
+import { loadModule, pgnFiles, DATASET as CCPD } from './ccpd-scan.mjs';
 
-const root = new URL('../../', import.meta.url);
-const DATASET = fileURLToPath(new URL('docs/ui-review/r-1210/ccpd/Dataset/', root));
+const DATASET = `${CCPD}Dataset/`;
 const folder = process.argv[2] ?? '中局';
 const limit = Number(process.argv[3] ?? 300);
 

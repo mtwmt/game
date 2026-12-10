@@ -145,7 +145,7 @@ npm test
 ### 重新出題
 
 ```bash
-node scripts/endgame/tactic-count.mjs            # 需要 docs/ui-review/r-1210/ccpd/（CCPD 資料集，不在版控內）
+node scripts/endgame/tactic-count.mjs            # 需要 CCPD 資料集，放在 .data/ccpd/ 或用 CCPD_DIR 指定（不在版控內）
 node scripts/endgame/mine-tactics.mjs --solve --limit 4000
 node scripts/endgame/mine-tactics.mjs --build
 npm test

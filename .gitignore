@@ -50,3 +50,6 @@ Thumbs.db
 
 # Python
 __pycache__/
+
+# 本機資料（出題用的資料集與中間檔）
+/.data/

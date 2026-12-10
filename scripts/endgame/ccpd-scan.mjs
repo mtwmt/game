@@ -1,14 +1,16 @@
 // 掃描 CCPD 全部 PGN，回報解析成功率；--verify 再對現有 75 題的 source（檔名#手數）比對 FEN 與先走方
 //   node scripts/endgame/ccpd-scan.mjs [--verify]
-//   CCPD 資料夾（https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset ，commit 368a47a）用環境變數 CCPD_DIR 指定，
-//   沒設時讀 docs/ui-review/r-1210/ccpd/（git 忽略，不進版控）
+//   CCPD 資料夾（https://github.com/Yvonne761/Chinese-Chess-Practical-Dataset ，commit 368a47a）預設在 .data/ccpd/，
+//   可用環境變數 CCPD_DIR 改；中間檔預設在 .data/endgame/，可用 ENDGAME_WORK_DIR 改（.data/ 不進版控）
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const root = new URL('../../', import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
-const DATASET = process.env.CCPD_DIR ? `${process.env.CCPD_DIR.replace(/\/$/, '')}/` : path('docs/ui-review/r-1210/ccpd/');
+const dirFromEnv = (name, fallback) => (process.env[name] ? `${process.env[name].replace(/\/$/, '')}/` : path(fallback));
+export const DATASET = dirFromEnv('CCPD_DIR', '.data/ccpd/');
+export const WORK_DIR = dirFromEnv('ENDGAME_WORK_DIR', '.data/endgame/');
 
 export async function loadModule(entry) {
   const bundled = await build({ entryPoints: [path(entry)], bundle: true, format: 'esm', platform: 'node', write: false });

@@ -2,23 +2,23 @@
 
 ### Bug Fixes
 
-* hint, snake turning, minesweeper difficulty and home card fixes ([691b16e](https://github.com/mtwmt/game/commit/691b16e22ba89a610f5d34cff895c877a6f377d5))
+* hint, snake turning, minesweeper difficulty and home card fixes ([4292f3a](https://github.com/mtwmt/game/commit/4292f3ae2633da0df86392716012784c294d3b1d))
 
 ### Features
 
-* **chinese-chess:** basic-mate endgame kind; browse kinds and themes without switching puzzles ([81a8c43](https://github.com/mtwmt/game/commit/81a8c43c127c01782511f9889ceeec405890c858))
-* **chinese-chess:** endgame mode with 75 puzzles; fix king escape moves and stale move cache ([ad887da](https://github.com/mtwmt/game/commit/ad887dad20ed2e9a6e94b2edfb623dca69eb6231))
-* **chinese-chess:** endgame theme filter and puzzle picker; clearer hints, turn and difficulty ([38b599a](https://github.com/mtwmt/game/commit/38b599a4c1a2231cbe5a81397bbb9813eadb5258))
-* **chinese-chess:** undo, play as black, legal-move filtering, compact layout ([6d7da80](https://github.com/mtwmt/game/commit/6d7da80303c9d68c988643096bba3426409cb753))
-* **chinese-chess:** 得子 endgame kind from CCPD positions; mate names on solve ([abaa583](https://github.com/mtwmt/game/commit/abaa583b54a75d08b47382a1f6403101979dc77c))
-* **home:** redesign home page with game thumbnails and sponsor link ([fd4459a](https://github.com/mtwmt/game/commit/fd4459aaaeb1f2c4630893f0e7fbfaf61ea1600c))
-* **home:** wooden GitHub Star button in the header ([164844f](https://github.com/mtwmt/game/commit/164844f392aa3c5d0ebc54753a1c9402436668d1))
-* **minesweeper:** apply shared design, chording, F key flag, best times, fit board to viewport ([088566a](https://github.com/mtwmt/game/commit/088566a64a91f395876cc1e35bd504ee570ff295))
-* **pet-match:** apply shared design, drawn pet icons, pause on hidden tab, best score ([c14319b](https://github.com/mtwmt/game/commit/c14319b7e11e6ceed842348e90ea7c71bcb1dad5))
-* **pet-match:** keep the hint frame until that pair is cleared ([cfc8325](https://github.com/mtwmt/game/commit/cfc83256990a9d690f99037796500cb5031d9efe))
-* **shared:** sponsor button in every header, native dialog modal, pause games while rules are open ([514913f](https://github.com/mtwmt/game/commit/514913fbeb8573226ecc293af60908dc712d84d7))
-* **snake:** apply shared design, speed up every 5 foods, auto-pause, best score ([2b5ffd6](https://github.com/mtwmt/game/commit/2b5ffd6a07421899161407bf0493e26e57e2274b))
-* **ui:** add shared wooden game-cabinet design system ([18e5b8f](https://github.com/mtwmt/game/commit/18e5b8f582f87612898ba5b04f9ad423bdeb9294))
+* **chinese-chess:** basic-mate endgame kind; browse kinds and themes without switching puzzles ([8a3e773](https://github.com/mtwmt/game/commit/8a3e773857699979c8343db30a582d7e1adb9cc0))
+* **chinese-chess:** endgame mode with 75 puzzles; fix king escape moves and stale move cache ([b281c5a](https://github.com/mtwmt/game/commit/b281c5abbd1520b5c2d91d4c330b0989c7c42a00))
+* **chinese-chess:** endgame theme filter and puzzle picker; clearer hints, turn and difficulty ([fae34b6](https://github.com/mtwmt/game/commit/fae34b63c8934b15c479b1482960ab5319c19ef3))
+* **chinese-chess:** undo, play as black, legal-move filtering, compact layout ([a6b31a3](https://github.com/mtwmt/game/commit/a6b31a3ef2273dadc1ea897ce28233369fbab0f6))
+* **chinese-chess:** 得子 endgame kind from CCPD positions; mate names on solve ([19e66e7](https://github.com/mtwmt/game/commit/19e66e7280597a63153a3dd81f4c7a860d066360))
+* **home:** redesign home page with game thumbnails and sponsor link ([74c08ee](https://github.com/mtwmt/game/commit/74c08eed8599b7ef9ad6510ad884605a500ef1dc))
+* **home:** wooden GitHub Star button in the header ([a680e5e](https://github.com/mtwmt/game/commit/a680e5eb9e4406380fc606cb2f3582743a09e715))
+* **minesweeper:** apply shared design, chording, F key flag, best times, fit board to viewport ([3341818](https://github.com/mtwmt/game/commit/3341818b79291b152016f4f72135eb38d2adbc77))
+* **pet-match:** apply shared design, drawn pet icons, pause on hidden tab, best score ([e7130d2](https://github.com/mtwmt/game/commit/e7130d2407f2054e648441471ae84408d4f92fe6))
+* **pet-match:** keep the hint frame until that pair is cleared ([3351139](https://github.com/mtwmt/game/commit/335113921f9f87371d4be6b3c649341b79ad65a1))
+* **shared:** sponsor button in every header, native dialog modal, pause games while rules are open ([55660e5](https://github.com/mtwmt/game/commit/55660e594a35c4f48b2a9bee4f5ab3dcd66a9bc9))
+* **snake:** apply shared design, speed up every 5 foods, auto-pause, best score ([e075274](https://github.com/mtwmt/game/commit/e0752742247bb3e3179dcf11de02fbd7d4e32863))
+* **ui:** add shared wooden game-cabinet design system ([8ea7025](https://github.com/mtwmt/game/commit/8ea70250461866d2edeadae5205af80a34924772))
 
 ## [1.17.4](https://github.com/mtwmt/game/compare/v1.17.3...v1.17.4) (2025-11-23)
 
