@@ -727,7 +727,7 @@ npm test
    其他欄位（包含排序用的 `rating`）不保留。
 3. 檔頭註解分開寫題目（CCPD，CC BY 4.0）與答案樹（xiangqi-coach，MIT）的版權聲明與修改說明，並帶入 JSON 的 `commit`（CCPD 的 commit）與 `version`；接著 `import type { EndgamePuzzle }`，再把陣列以 JSON 輸出成 `ENDGAME_PUZZLES`。
 
-重新產生後跑 `npm test`：`endgame/endgame-puzzles.spec.ts` 用本站的規則把每一條 `lines` 重播一遍（每一步合法、輪到的一方正確、最後一步之後對方被將死或困斃，不是吃王或王見王），再確認正式建置通過。題目數量或分組有變時，同步更新本節、該測試的總數與 `CLAUDE.md` 的題數。
+重新產生後跑 `npm test`：`endgame/endgame-puzzles.spec.ts` 用本站的規則把每一條 `lines` 重播一遍（每一步合法、輪到的一方正確、最後一步之後對方被將死或困斃，不是吃王或王見王），再確認正式建置通過。題目數量或分組有變時，同步更新本節與該測試的總數。
 
 ## UI/UX 設計
 

@@ -81,7 +81,7 @@ const ENDGAME_GROUP_UNIT: Readonly<Record<EndgameKind, string>> = { kill: '殺',
 
 /**
  * 訊息列的目標：「N 步內…」。種類名稱已經在前面，得子不再重複「得子」
- * 定義見 docs/ui-review/r-1210/reports/tac-data.md A2：淨賺至少 3 分（約一馬或一炮）
+ * 定義見 endgame/README.md 的「得子」一節：淨賺至少 3 分（約一馬或一炮）
  */
 const ENDGAME_GOAL: Readonly<Record<EndgameKind, string>> = { kill: '取勝', basic: '取勝', tactic: '贏得子力' };
 
