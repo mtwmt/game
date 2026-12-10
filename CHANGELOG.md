@@ -1,3 +1,9 @@
+## [1.18.1](https://github.com/mtwmt/game/compare/v1.18.0...v1.18.1) (2026-12-10)
+
+### Bug Fixes
+
+* **home:** remove the GitHub Star button from the header ([225b2c8](https://github.com/mtwmt/game/commit/225b2c83ca2da4b337994b3a09f1136f3f99dec0))
+
 # [1.18.0](https://github.com/mtwmt/game/compare/v1.17.4...v1.18.0) (2026-12-10)
 
 ### Bug Fixes
